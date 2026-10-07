@@ -26,3 +26,9 @@ test('every resolved icon has a valid sprite class and an atlas position',()=>{
   assert.ok(-Number(x)*64/36<width&&-Number(y)*64/36<height);
  }
 });
+
+test('vanilla supplies base material and menu icons while preserving pack precedence',()=>{
+ assert.equal(atlas.source.vanilla.ref,'23w46a');
+ for(const id of ['UI_ENCHANTS','UI_ULTIMATE','UI_BOOKS'])assert.equal(atlas.items[id].source,'vanilla');
+ assert.ok(Object.values(atlas.items).some(e=>e.source==='vanilla'&&e.material==='enchanted_book'));
+});

@@ -52,22 +52,35 @@ export function buildPlan(catalog,item,state) {
  for(const [index,tag] of Object.entries(state.gems)) if(tag && item.gemstone_slots?.[index]) {const slot=item.gemstone_slots[index];const c=costs(slot.costs);add(`Gemstone slot ${Number(index)+1}`,[...c.lines,{tag,quantity:1}],c.fee,'Includes unlocking this slot on a clean item.');}
  return groups;
 }
-export function snapshotQuote(snapshot,quantity=1,threshold=5,mode='smart') {
+// Standing bids are not evidence of fills. Use a conservative liquidity/spread gate for books.
+export function bookOrderEligibility(snapshot,quantity,tag) {
+ if(!tag.startsWith('ENCHANTMENT_'))return {eligible:true};
+ if(snapshot.stale)return {eligible:false,reason:'Stale book market'};
+ const minimum=Math.max(20,quantity*7);
+ if(!Number.isFinite(snapshot.buyMovingWeek)||!Number.isFinite(snapshot.sellMovingWeek))return {eligible:false,reason:'Book trading volume unavailable'};
+ if(Math.min(snapshot.buyMovingWeek,snapshot.sellMovingWeek)<minimum)return {eligible:false,reason:'Low book trading volume'};
+ const ask=Math.min(...(snapshot.offers||[]).filter(o=>o.amount>0&&o.pricePerUnit>0).map(o=>o.pricePerUnit));
+ const bid=Math.max(0,...(snapshot.bids||[]).filter(o=>o.amount>0&&o.pricePerUnit>0).map(o=>o.pricePerUnit));
+ if(!Number.isFinite(ask)||!bid||bid>ask||(ask-bid)/ask>0.20)return {eligible:false,reason:'Wide or invalid book spread'};
+ return {eligible:true};
+}
+export function snapshotQuote(snapshot,quantity=1,threshold=5,mode='smart',tag='') {
  if(snapshot?.error)return {status:'missing',error:snapshot.error};
  if(!snapshot)return {status:'pending'};
  if(snapshot.market==='auction')return Number.isFinite(snapshot.price)?{status:snapshot.stale?'stale':'ready',cost:snapshot.price*quantity,method:'Clean BIN',time:snapshot.time,link:snapshot.link}:{status:'missing',error:snapshot.note||'No clean BIN found'};
- let left=quantity,instant=0;const offers=[...(snapshot.offers||[])].sort((a,b)=>a.pricePerUnit-b.pricePerUnit);
+ let left=quantity,instant=0;const offers=[...(snapshot.offers||[])].filter(o=>Number.isFinite(o.pricePerUnit)&&o.pricePerUnit>0&&Number.isFinite(o.amount)&&o.amount>0).sort((a,b)=>a.pricePerUnit-b.pricePerUnit);
  for(const offer of offers){const n=Math.min(left,offer.amount);instant+=n*offer.pricePerUnit;left-=n;if(left<=0)break;}
  if(left>0)instant=null;
- const bid=snapshot.bids?.reduce((a,b)=>Math.max(a,b.pricePerUnit),0)||0;
- const order=bid>0?(bid+0.1)*quantity:null;
+ const bid=snapshot.bids?.filter(b=>Number.isFinite(b.pricePerUnit)&&b.pricePerUnit>0&&Number.isFinite(b.amount)&&b.amount>0).reduce((a,b)=>Math.max(a,b.pricePerUnit),0)||0;
+ const eligibility=bookOrderEligibility(snapshot,quantity,tag);
+ const order=eligibility.eligible&&bid>0?(bid+0.1)*quantity:null;
  const saving=instant>0&&order!=null?Math.max(0,(instant-order)/instant*100):null;
  const useOrder=mode==='order'?order!==null:mode==='instant'?false:instant!==null&&order!==null&&saving>=threshold;
- const cost=mode==='order'?order:useOrder?order:instant;
- return {status:cost==null?'missing':snapshot.stale?'stale':'ready',cost,instant,order,saving,method:(mode==='order'||useOrder)?'Buy order':'Instant buy',time:snapshot.time,link:snapshot.link,error:cost==null?'Not enough live sell offers':undefined};
+ const cost=mode==='order'&&eligibility.eligible?order:useOrder?order:instant;
+ return {status:cost==null?'missing':snapshot.stale?'stale':'ready',cost,instant,order,saving,orderFiltered:!eligibility.eligible,orderReason:eligibility.reason,method:((mode==='order'&&eligibility.eligible)||useOrder)?'Buy order':'Instant buy',time:snapshot.time,link:snapshot.link,error:cost==null?'Not enough live sell offers':undefined};
 }
 export function resolvePlan(groups,snapshots,{threshold=5,mode='smart',overrides={}}={}) {
- const quote=line=> overrides[line.tag]>0?{status:'manual',cost:overrides[line.tag]*line.quantity,method:'Your price'}:snapshotQuote(snapshots[line.tag],line.quantity,threshold,mode);
+ const quote=line=> overrides[line.tag]>0?{status:'manual',cost:overrides[line.tag]*line.quantity,method:'Your price'}:snapshotQuote(snapshots[line.tag],line.quantity,threshold,mode,line.tag);
  const resolved=groups.map(group=>{
   const options=group.options.map(lines=>({lines:lines.map(line=>({...line,...quote(line)}))}));
   for(const o of options){o.ready=o.lines.every(x=>['ready','stale','manual'].includes(x.status));o.cost=o.ready?o.lines.reduce((s,l)=>s+l.cost,0)+group.fee:null;}
@@ -82,3 +95,4 @@ export function resolvePlan(groups,snapshots,{threshold=5,mode='smart',overrides
 }
 export const defaultState=()=>({item:'DARK_CLAYMORE',buyBase:true,enchants:{},upgrades:{recomb:false,hpb:false,fuming:false,war:false,stars:0,reforge:''},gems:{},threshold:5,mode:'smart',overrides:{}});
 export function claymorePreset(){const s=defaultState();s.enchants={ultimate_chimera:3,critical:7,ender_slayer:7,fire_aspect:3,first_strike:4,lethality:6,prosecute:6,sharpness:7,smite:7,titan_killer:7};s.upgrades={recomb:true,hpb:true,fuming:true,war:true,stars:10,reforge:'WITHER_BLOOD'};s.gems={0:'PERFECT_ONYX_GEM',1:'PERFECT_ONYX_GEM'};return s;}
+

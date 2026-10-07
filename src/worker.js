@@ -16,7 +16,7 @@ export function cleanAuction(a,item,now=Date.now()) {
 function asTime(s){if(!s)return null;return /(?:Z|[+-]\d{2}:?\d{2})$/.test(s)?s:s+'Z';}
 export function normalizeSnapshot(raw,tag) {
  const time=asTime(raw.timeStamp||raw.timestamp);const age=Date.now()-Date.parse(time);
- return {market:'bazaar',offers:raw.buyOrders||[],bids:raw.sellOrders||[],time,stale:!Number.isFinite(age)||age>15*60*1000,link:'https://sky.coflnet.com/item/'+encodeURIComponent(tag)};
+ return {market:'bazaar',offers:raw.buyOrders||[],bids:raw.sellOrders||[],buyMovingWeek:Number.isFinite(raw.buyMovingWeek)&&raw.buyMovingWeek>=0?raw.buyMovingWeek:null,sellMovingWeek:Number.isFinite(raw.sellMovingWeek)&&raw.sellMovingWeek>=0?raw.sellMovingWeek:null,time,stale:!Number.isFinite(age)||age>15*60*1000,link:'https://sky.coflnet.com/item/'+encodeURIComponent(tag)};
 }
 export class CoflGateway {
  constructor(state,env){this.state=state;this.env=env;this.cache=new Map();this.inflight=new Map();this.queue=Promise.resolve();this.next=0;}
@@ -65,3 +65,4 @@ export default {
   return out;
  }
 };
+

@@ -17,3 +17,28 @@ test('clean BIN rejects applied enchants, stars and rarity changes',()=>{const a
 test('Cofl snapshot normalization uses offer and bid sides correctly',()=>{const raw={timeStamp:new Date().toISOString().slice(0,-1),buyOrders:[{pricePerUnit:10,amount:2}],sellOrders:[{pricePerUnit:8,amount:5}]};const normalized=normalizeSnapshot(raw,'HOT_POTATO_BOOK');assert.equal(normalized.offers[0].pricePerUnit,10);assert.equal(normalized.bids[0].pricePerUnit,8);assert.equal(normalized.stale,false);});
 
 test('order-only mode does not silently fall back to an instant buy',()=>{const s=snap(100,95);s.bids=[];assert.equal(snapshotQuote(s,1,5,'order').status,'missing');assert.equal(snapshotQuote(s,1,5,'order').cost,null);});
+
+
+const bookTag='ENCHANTMENT_ULTIMATE_CHIMERA_4';
+const liquid=(ask=100,bid=90,volume=100)=>({...snap(ask,bid),buyMovingWeek:volume,sellMovingWeek:volume});
+test('thin and implausible book bids fall back to sell offers even in order mode',()=>{
+ for(const s of [liquid(100,90,4),liquid(100,30),snap(100,90),{...liquid(),stale:true}]){
+  for(const mode of ['smart','order']){const q=snapshotQuote(s,1,5,mode,bookTag);assert.equal(q.method,'Instant buy');assert.equal(q.cost,100);assert.equal(q.order,null);assert.equal(q.orderFiltered,true);}
+ }
+});
+test('liquid narrow-spread books allow orders; volume scales with requested quantity',()=>{
+ assert.equal(snapshotQuote(liquid(),1,5,'smart',bookTag).method,'Buy order');
+ assert.equal(snapshotQuote(liquid(100,90,20),3,5,'order',bookTag).method,'Instant buy');
+ assert.equal(snapshotQuote(liquid(100,90,21),3,5,'order',bookTag).method,'Buy order');
+ const noOffers={...liquid(100,30,4),offers:[]};assert.equal(snapshotQuote(noOffers,1,5,'order',bookTag).status,'missing');
+});
+test('unfillable high-level books cannot undercut real lower-level combinations',()=>{
+ const e=catalog.enchants.find(e=>e.id==='ultimate_chimera');
+ const quotes={ENCHANTMENT_ULTIMATE_CHIMERA_4:liquid(1000,1,4),ENCHANTMENT_ULTIMATE_CHIMERA_3:liquid(450,10,4),ENCHANTMENT_ULTIMATE_CHIMERA_2:liquid(200,10,4),ENCHANTMENT_ULTIMATE_CHIMERA_1:liquid(80,1,4)};
+ const result=resolvePlan([{name:'Chimera IV',fee:0,...enchantPlan(e,4)}],quotes);
+ assert.equal(result.total,640);assert.equal(result.materials[0].tag,'ENCHANTMENT_ULTIMATE_CHIMERA_1');assert.equal(result.materials[0].quantity,8);assert.equal(result.materials[0].method,'Instant buy');
+});
+test('normalization preserves reported weekly volume without inventing missing volume',()=>{
+ const normalized=normalizeSnapshot({buyMovingWeek:18,sellMovingWeek:4,timeStamp:new Date().toISOString()},bookTag);
+ assert.equal(normalized.buyMovingWeek,18);assert.equal(normalized.sellMovingWeek,4);assert.equal(normalizeSnapshot({},bookTag).sellMovingWeek,null);
+});
