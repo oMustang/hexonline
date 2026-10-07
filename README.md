@@ -67,4 +67,4 @@ Upgrade dropdowns use local styled listboxes, numeric level labels, and None for
 
 `python3 scripts/build_head_atlas.py [hypixel-items.json]` reads Hypixel’s official item resource and decodes the base64 `skin.value` into an immutable Minecraft texture hash. Only `textures.minecraft.net` texture URLs are accepted. It renders an isometric head with the outer skin layer, caches source skins by hash, and writes a local PNG sprite sheet, CSS, and provenance map. No external head service or visitor-time texture request is required. Run after rebuilding the main texture atlas; existing pack/vanilla artwork wins when maps are merged. It covers catalog item and material IDs, including helmets, equipment, and custom head materials. Unsupported items without artwork or a skin stay placeholders.
 
-The Stars control uses `FIFTH_MASTER_STAR`; each gemstone slot uses `PERFECT_SAPPHIRE_GEM`.
+The Stars control uses `FIFTH_MASTER_STAR`; the second gemstone slot uses `PERFECT_JASPER_GEM`, with `PERFECT_SAPPHIRE_GEM` on the other slots. The Books menu uses `THE_ART_OF_WAR`.
