@@ -26,18 +26,18 @@ def texture_hash(skin):
         return None
 
 def render_head(skin):
-    """Render Minecraft's angled skull GUI view with the matching side/back UVs."""
+    """Render the front-facing angled head shown by Minecraft's skull GUI model."""
     if skin.size not in [(64, 64), (64, 32)]:
         raise ValueError(f'Unsupported skin size: {skin.size}')
     skin = skin.convert('RGBA')
     out = Image.new('RGBA', (64, 64))
-    # The vanilla skull item uses a 30°/45° GUI rotation. That view exposes the
-    # right side and back, not the front and right side. Custom-head artists
-    # account for this; using the front UV here duplicates eyes on dragon heads.
+    # Match the vanilla skull GUI orientation: top, front, and the right cheek
+    # are visible. The back UV made the prior atlas look like the back of each
+    # head; keep the front UV as the broad face and use only one side plane.
     faces = [
         ((8,0,16,8), (40,0,48,8), [(32,7),(56,19),(32,31),(8,19)], 1.0),
-        ((0,8,8,16), (32,8,40,16), [(8,19),(32,31),(32,57),(8,45)], .88),
-        ((24,8,32,16), (56,8,64,16), [(32,31),(56,19),(56,45),(32,57)], .7),
+        ((8,8,16,16), (40,8,48,16), [(8,19),(32,31),(32,57),(8,45)], .88),
+        ((0,8,8,16), (32,8,40,16), [(32,31),(56,19),(56,45),(32,57)], .7),
     ]
     for base,hat,points,shade in faces:
         face=ImageEnhance.Brightness(Image.alpha_composite(skin.crop(base),skin.crop(hat))).enhance(shade)
@@ -99,7 +99,7 @@ def main():
     records = {tag:{'source':'hypixel-head','textureHash':digest,'sprite':True,'className':'head-icon '+positions[digest]} for tag,digest in sorted(heads.items())}
     atlas.save(ROOT/'public/head-atlas.png', optimize=True)
     (ROOT/'public/heads.css').write_text('\n'.join(css)+'\n')
-    (ROOT/'public/head-atlas.json').write_text(json.dumps({'source':{'endpoint':ENDPOINT,'lastUpdated':resource.get('lastUpdated'),'resourceSha256':hashlib.sha256(raw).hexdigest(),'rendering':'Angled skull GUI view using top, side, and back UVs with outer skin layer; resource packs take precedence'},'items':records},separators=(',',':'))+'\n')
+    (ROOT/'public/head-atlas.json').write_text(json.dumps({'source':{'endpoint':ENDPOINT,'lastUpdated':resource.get('lastUpdated'),'resourceSha256':hashlib.sha256(raw).hexdigest(),'rendering':'Front-facing angled skull GUI view using top, front, and right-side UVs with outer skin layer; resource packs take precedence'},'items':records},separators=(',',':'))+'\n')
     print(json.dumps({'headItems':len(heads),'uniqueTextures':len(digests),'selectableHeads':sum(i['id'] in heads for i in catalog['items'])}), flush=True)
 
 if __name__ == '__main__':
