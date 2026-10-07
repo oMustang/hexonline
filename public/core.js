@@ -36,6 +36,9 @@ export function availableReforges(catalog,item) {
  const groups={SWORD:['SWORD','LONGSWORD'],ROD:['FISHING_ROD'],ARMOR:['HELMET','CHESTPLATE','LEGGINGS','BOOTS'],EQUIPMENT:['GLOVES','BELT','NECKLACE','BRACELET','CLOAK'],PICKAXE:['PICKAXE','DRILL','GAUNTLET'],FARMING_TOOL:['FARMING_TOOL','AXE']};
  return catalog.reforges.filter(r=>typeof r.types==='object'?r.types.internalName?.includes(item.id):r.types.split('/').some(t=>(groups[t]||[t]).includes(item.category)));
 }
+export function availableUniqueUpgrades(catalog,item) {
+ return (catalog.uniqueUpgrades||[]).filter(u=>(u.itemIds||[]).includes(item.id)||(u.categories||[]).includes(item.category));
+}
 export function enchantPlan(e,level) {
  const l=e.levels.find(x=>x.level===level);if(!l)return {options:[],note:'Unsupported level'};
  if(l.table) return {options:[[]],note:`Apply with XP (${l.xp??'?'} levels). No book needed.`,xp:l.xp};
@@ -57,6 +60,10 @@ export function buildPlan(catalog,item,state) {
  if(u.hpb)add('Hot Potato Books',[{tag:'HOT_POTATO_BOOK',quantity:typeof u.hpb==='number'?u.hpb:10}]);
  if(u.fuming)add('Fuming Potato Books',[{tag:'FUMING_POTATO_BOOK',quantity:typeof u.fuming==='number'?u.fuming:5}]);
  if(u.war)add('The Art of War',[{tag:'THE_ART_OF_WAR',quantity:1}]);
+ for(const upgrade of availableUniqueUpgrades(catalog,item)) {
+  const count=Math.max(0,Math.min(upgrade.max||1,Number(u.unique?.[upgrade.id])||0));
+  if(count)add(upgrade.name,upgrade.materials.map(m=>({...m,quantity:m.quantity*count})));
+ }
  const costs=cost=>{const lines=[];let fee=0;for(const c of cost||[])if(c.type==='ESSENCE')lines.push({tag:'ESSENCE_'+c.essence_type,quantity:c.amount});else if(c.type==='ITEM')lines.push({tag:c.item_id,quantity:c.amount});else if(c.type==='COINS')fee+=c.coins;return {lines,fee};};
  const starCosts=item.upgrade_costs||[];
  if(u.stars>0) {
@@ -110,7 +117,7 @@ export function resolvePlan(groups,snapshots,{threshold=5,mode='smart',overrides
  const missing=resolved.filter(g=>!g.complete).length+materials.filter(l=>l.status==='missing').length;
  return {groups:resolved,materials,fees,total:materials.reduce((s,l)=>s+(l.cost||0),0)+fees,complete:missing===0&&materials.every(l=>['ready','stale','manual'].includes(l.status)),pending:materials.some(l=>l.status==='pending')||resolved.some(g=>g.alternativesPending),stale:materials.some(l=>l.status==='stale'),missing};
 }
-export const defaultState=()=>({item:'DARK_CLAYMORE',buyBase:true,enchants:{},upgrades:{recomb:false,hpb:false,fuming:false,war:false,stars:0,reforge:''},gems:{},threshold:5,mode:'smart',overrides:{}});
+export const defaultState=()=>({item:'DARK_CLAYMORE',buyBase:true,enchants:{},upgrades:{recomb:false,hpb:false,fuming:false,war:false,stars:0,reforge:'',unique:{}},gems:{},threshold:5,mode:'smart',overrides:{}});
 export function claymorePreset(){const s=defaultState();s.enchants={ultimate_chimera:3,critical:7,ender_slayer:7,fire_aspect:3,first_strike:4,lethality:6,prosecute:6,sharpness:7,smite:7,titan_killer:7};s.upgrades={recomb:true,hpb:true,fuming:true,war:true,stars:10,reforge:'WITHER_BLOOD'};s.gems={0:'PERFECT_ONYX_GEM',1:'PERFECT_ONYX_GEM'};return s;}
 
 

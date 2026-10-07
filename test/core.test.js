@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {snapshotQuote,selectEnchant,buildPlan,resolvePlan,claymorePreset,enchantPlan} from '../public/core.js';
+import {snapshotQuote,selectEnchant,buildPlan,resolvePlan,claymorePreset,enchantPlan,availableReforges,availableUniqueUpgrades,defaultState} from '../public/core.js';
 import {cleanAuction,normalizeSnapshot} from '../src/worker.js';
 const catalog=JSON.parse(fs.readFileSync(new URL('../public/catalog.json',import.meta.url)));
 const item=catalog.items.find(i=>i.id==='DARK_CLAYMORE');
@@ -42,3 +42,16 @@ test('normalization preserves reported weekly volume without inventing missing v
  const normalized=normalizeSnapshot({buyMovingWeek:18,sellMovingWeek:4,timeStamp:new Date().toISOString()},bookTag);
  assert.equal(normalized.buyMovingWeek,18);assert.equal(normalized.sellMovingWeek,4);assert.equal(normalizeSnapshot({},bookTag).sellMovingWeek,null);
 });
+test('unique upgrades are limited to compatible items and include every material',()=>{
+ const hyperion=catalog.items.find(i=>i.id==='HYPERION'),aotv=catalog.items.find(i=>i.id==='ASPECT_OF_THE_VOID');
+ assert.deepEqual(availableUniqueUpgrades(catalog,hyperion).map(x=>x.id),['implosion','shadow_warp','wither_shield']);
+ assert.deepEqual(availableUniqueUpgrades(catalog,aotv).map(x=>x.id),['etherwarp','transmission_tuner']);
+ const s=defaultState();s.item=aotv.id;s.buyBase=false;s.upgrades.unique={etherwarp:1,transmission_tuner:4};
+ const lines=buildPlan(catalog,aotv,s).flatMap(x=>x.options[0]);
+ assert.ok(lines.some(x=>x.tag==='ETHERWARP_CONDUIT'&&x.quantity===1));assert.ok(lines.some(x=>x.tag==='ETHERWARP_MERGER'&&x.quantity===1));assert.ok(lines.some(x=>x.tag==='TRANSMISSION_TUNER'&&x.quantity===4));
+});
+test('item-specific reforges stay item-specific',()=>{
+ const midas=catalog.items.find(i=>i.id==='MIDAS_SWORD'),aotv=catalog.items.find(i=>i.id==='ASPECT_OF_THE_VOID'),claymore=catalog.items.find(i=>i.id==='DARK_CLAYMORE');
+ assert.ok(availableReforges(catalog,midas).some(x=>x.tag==='MIDAS_JEWEL'));assert.ok(availableReforges(catalog,aotv).some(x=>x.tag==='AOTE_STONE'));assert.ok(!availableReforges(catalog,claymore).some(x=>['MIDAS_JEWEL','AOTE_STONE'].includes(x.tag)));
+});
+

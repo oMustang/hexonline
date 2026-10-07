@@ -1,7 +1,7 @@
 import {dropdown,installDropdowns} from './dropdown.js';
 import {galleryItems} from './gallery.js';
 import {scanImage} from './import-image.js';
-import {roman,weapon,armor,applicable,sortEnchants,selectEnchant,gemTypes,availableReforges,buildPlan,resolvePlan,defaultState} from './core.js';
+import {roman,weapon,armor,applicable,sortEnchants,selectEnchant,gemTypes,availableReforges,availableUniqueUpgrades,buildPlan,resolvePlan,defaultState} from './core.js';
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const coin=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(n)+' coins';
 const compact=n=>{if(!Number.isFinite(n))return '—';const a=Math.abs(n);return (a>=1e9?(n/1e9).toFixed(2)+'B':a>=1e6?(n/1e6).toFixed(2)+'M':a>=1e3?(n/1e3).toFixed(1)+'K':Math.round(n).toLocaleString('en-US'))+' coins';};
@@ -20,6 +20,7 @@ function normalize(s,itemId){
  if(!s||typeof s!=='object')s={};d.buyBase=true;d.threshold=Math.max(0,Math.min(50,Number(s.threshold)||(s.threshold===0?0:5)));d.mode=['smart','order','instant'].includes(s.mode)?s.mode:'smart';
  for(const [id,lv] of Object.entries(s.enchants||{})){const e=catalog.enchants.find(e=>e.id===id);if(e&&applicable(e,found)&&e.levels.some(x=>x.level===Number(lv)))d.enchants=selectEnchant(d.enchants,id,Number(lv),catalog)}
  const u=s.upgrades||{};d.upgrades.recomb=!!u.recomb;if(weapon(found)||armor(found)){d.upgrades.hpb=u.hpb===true?10:Math.max(0,Math.min(10,Math.floor(Number(u.hpb)||0)));d.upgrades.fuming=u.fuming===true?5:Math.max(0,Math.min(5,Math.floor(Number(u.fuming)||0)))}if(weapon(found))d.upgrades.war=!!u.war;
+ for(const x of availableUniqueUpgrades(catalog,found)){const n=Math.max(0,Math.min(x.max||1,Math.floor(Number(u.unique?.[x.id])||0)));if(n)d.upgrades.unique[x.id]=n}
  const max=found.dungeon_item||found.dungeon_item_conversion_cost?Math.min(10,(found.upgrade_costs?.length||0)+5):found.upgrade_costs?.length||0;d.upgrades.stars=Math.max(0,Math.min(max,Math.floor(Number(u.stars)||0)));
  if(availableReforges(catalog,found).some(r=>r.tag===u.reforge))d.upgrades.reforge=u.reforge;
  for(const [ix,tag]of Object.entries(s.gems||{})){const slot=found.gemstone_slots?.[ix],m=/^(ROUGH|FLAWED|FINE|FLAWLESS|PERFECT)_([A-Z]+)_GEM$/.exec(tag);if(slot&&m&&gemTypes(slot.slot_type).includes(m[2]))d.gems[ix]=tag}
@@ -45,6 +46,7 @@ function renderUpgrades(){
  const max=i.dungeon_item||i.dungeon_item_conversion_cost?Math.min(10,(i.upgrade_costs?.length||0)+5):i.upgrade_costs?.length||0;
  if(max)h+='<div class="modifier-control">'+iconMarkup('FIFTH_MASTER_STAR')+choose('stars','Stars',Array.from({length:max+1},(_,n)=>({value:n,label:n?String(n):'None'})),u.stars)+wikiLink('Dungeon Stars')+'</div>';
  if(i.gemstone_slots?.length)h+=i.gemstone_slots.map((slot,n)=>{const types=gemTypes(slot.slot_type),parts=state.gems[n]?.split('_')||[];if(!types.length)return '';return '<div class="gem-line">'+iconMarkup(n===1?'PERFECT_JASPER_GEM':'PERFECT_SAPPHIRE_GEM')+'<span class="slot-label">Slot '+(n+1)+'</span>'+choose('gemtype-'+n,'Gemstone '+(n+1),[{value:'',label:'None'},...types.map(t=>({value:t,label:t[0]+t.slice(1).toLowerCase()}))],parts[1]||'')+choose('gemgrade-'+n,'Quality '+(n+1),['ROUGH','FLAWED','FINE','FLAWLESS','PERFECT'].map(g=>({value:g,label:g[0]+g.slice(1).toLowerCase()})),parts[0]||'PERFECT')+wikiLink(parts[1]?name(state.gems[n]):'Gemstone')+'</div>'}).join('');
+ for(const x of availableUniqueUpgrades(catalog,i)){const n=u.unique?.[x.id]||0;if((x.max||1)>1)h+='<div class="upgrade-row">'+iconMarkup(x.icon||x.materials[0].tag)+choose('unique-'+x.id,x.name,Array.from({length:x.max+1},(_,v)=>({value:v,label:v?String(v):'None'})),n)+wikiLink(x.name,x.wiki)+'</div>';else h+='<div class="upgrade-row">'+iconMarkup(x.icon||x.materials[0].tag)+'<label for="unique-'+esc(x.id)+'">'+esc(x.name)+'</label><input id="unique-'+esc(x.id)+'" type="checkbox" data-unique-upgrade="'+esc(x.id)+'" '+(n?'checked':'')+' aria-label="'+esc(x.name)+'">'+wikiLink(x.name,x.wiki)+'</div>'}
  $('panel-modifiers').innerHTML=h;
  const rs=availableReforges(catalog,i);
  $('panel-reforges').innerHTML=rs.length?'<div class="reforge-row"><label for="reforge-none">None</label><input id="reforge-none" type="checkbox" name="reforge" value="" '+(!u.reforge?'checked':'')+'><span class="wiki-spacer" aria-hidden="true"></span></div>'+rs.map(r=>'<div class="reforge-row '+(u.reforge===r.tag?'selected':'')+'">'+iconMarkup(r.tag)+'<label for="reforge-'+esc(r.tag)+'" title="'+esc(r.stone)+'">'+esc(r.name)+'</label><input id="reforge-'+esc(r.tag)+'" type="checkbox" name="reforge" value="'+esc(r.tag)+'" '+(u.reforge===r.tag?'checked':'')+'>'+wikiLink(r.stone)+'</div>').join(''):'<p class="empty-list">No compatible reforges</p>';
@@ -55,7 +57,7 @@ function renderPreview(){
  const i=item();
  const ench=Object.entries(state.enchants).map(([id,lv])=>({e:catalog.enchants.find(x=>x.id===id),lv})).filter(x=>x.e);
  const rows=ench.map(({e,lv})=>'<div class="build-entry"><span>'+esc(e.name)+' '+lv+'</span><button type="button" data-remove-enchant="'+esc(e.id)+'" aria-label="Remove '+esc(e.name)+'">×</button></div>');
- const u=state.upgrades,up=[];if(u.recomb)up.push(['Recombobulator',()=>{state.upgrades.recomb=false}]);if(u.hpb)up.push([(u.hpb===true?10:u.hpb)+' Hot Potato Books',()=>{state.upgrades.hpb=false}]);if(u.fuming)up.push([(u.fuming===true?5:u.fuming)+' Fuming Potato Books',()=>{state.upgrades.fuming=false}]);if(u.war)up.push(['Art of War',()=>{state.upgrades.war=false}]);if(u.stars)up.push([u.stars+' stars',()=>{state.upgrades.stars=0}]);if(u.reforge){const r=catalog.reforges.find(x=>x.tag===u.reforge);if(r)up.push([r.name,()=>{state.upgrades.reforge='';delete state.reforgeFee}])}for(const [n,tag]of Object.entries(state.gems))if(tag)up.push([name(tag),()=>delete state.gems[n]]);
+ const u=state.upgrades,up=[];if(u.recomb)up.push(['Recombobulator']);if(u.hpb)up.push([(u.hpb===true?10:u.hpb)+' Hot Potato Books']);if(u.fuming)up.push([(u.fuming===true?5:u.fuming)+' Fuming Potato Books']);if(u.war)up.push(['Art of War']);if(u.stars)up.push([u.stars+' stars']);for(const x of availableUniqueUpgrades(catalog,i)){const n=u.unique?.[x.id];if(n)up.push([((x.max||1)>1?n+' ':'')+x.name])}if(u.reforge){const r=catalog.reforges.find(x=>x.tag===u.reforge);if(r)up.push([r.name])}for(const [n,tag]of Object.entries(state.gems))if(tag)up.push([name(tag)]);
  rows.push(...up.map(([t],n)=>'<div class="build-entry"><span>'+esc(t)+'</span><button type="button" data-remove-upgrade="'+n+'" aria-label="Remove '+esc(t)+'">×</button></div>'));
  $('selected-build').innerHTML=rows.join('')||'';$('enchant-count').textContent=rows.length?rows.length+' selected':'';
 }
@@ -137,9 +139,9 @@ function init(){
  document.addEventListener('click',e=>{
   const undo=e.target.closest('[data-undo]');if(undo&&undoState){state.enchants=undoState;undoState=null;renderEnchants();update();$('toast').hidden=true;return}
   const re=e.target.closest('[data-remove-enchant]');if(re){delete state.enchants[re.dataset.removeEnchant];renderEnchants();update();return}
-  const rem=e.target.closest('[data-remove-upgrade]');if(rem){const list=[...$('selected-build').querySelectorAll('[data-remove-upgrade]')],idx=list.indexOf(rem),up=[];const u=state.upgrades;if(u.recomb)up.push(()=>u.recomb=false);if(u.hpb)up.push(()=>u.hpb=false);if(u.fuming)up.push(()=>u.fuming=false);if(u.war)up.push(()=>u.war=false);if(u.stars)up.push(()=>u.stars=0);if(u.reforge)up.push(()=>{u.reforge='';delete state.reforgeFee});for(const n in state.gems)if(state.gems[n])up.push(()=>delete state.gems[n]);up[idx]?.();renderUpgrades();update();return}
+  const rem=e.target.closest('[data-remove-upgrade]');if(rem){const list=[...$('selected-build').querySelectorAll('[data-remove-upgrade]')],idx=list.indexOf(rem),up=[];const u=state.upgrades;if(u.recomb)up.push(()=>u.recomb=false);if(u.hpb)up.push(()=>u.hpb=false);if(u.fuming)up.push(()=>u.fuming=false);if(u.war)up.push(()=>u.war=false);if(u.stars)up.push(()=>u.stars=0);for(const x of availableUniqueUpgrades(catalog,item()))if(u.unique?.[x.id])up.push(()=>delete u.unique[x.id]);if(u.reforge)up.push(()=>{u.reforge='';delete state.reforgeFee});for(const n in state.gems)if(state.gems[n])up.push(()=>delete state.gems[n]);up[idx]?.();renderUpgrades();update();return}
  });
- $('menu-view').addEventListener('change',e=>{if(e.target.dataset.upgrade){state.upgrades[e.target.dataset.upgrade]=e.target.checked;update()}});
+ $('menu-view').addEventListener('change',e=>{if(e.target.dataset.upgrade){state.upgrades[e.target.dataset.upgrade]=e.target.checked;update()}else if(e.target.dataset.uniqueUpgrade){state.upgrades.unique[e.target.dataset.uniqueUpgrade]=e.target.checked?1:0;update()}});
 
  $('settings-button').addEventListener('click',openSettings);$('about').addEventListener('click',()=>$('about-dialog').showModal());
  $('threshold').addEventListener('input',e=>{state.threshold=Number(e.target.value);$('threshold-value').textContent=state.threshold+'%';update()});
@@ -154,6 +156,7 @@ function applyChoice(id,value){
  if(id==='mode')state.mode=value;else if(id==='reforge'){state.upgrades.reforge=value;delete state.reforgeFee}
  else if(id==='stars')state.upgrades.stars=Number(value)
  else if(['hpb','fuming'].includes(id))state.upgrades[id]=Number(value)
+ else if(id.startsWith('unique-'))state.upgrades.unique[id.slice(7)]=Number(value)
  else {const m=/^(gemtype|gemgrade)-(\d+)$/.exec(id);if(m){const n=m[2],slot=item().gemstone_slots[n],parts=state.gems[n]?.split('_')||[],type=m[1]==='gemtype'?value:parts[1]||'',grade=m[1]==='gemgrade'?value:parts[0]||'PERFECT';if(type)state.gems[n]=grade+'_'+type+'_GEM';else delete state.gems[n]}}
  renderUpgrades();update();
 }
