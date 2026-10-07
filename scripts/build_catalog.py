@@ -141,7 +141,7 @@ for eid,(lv,tag) in endcaps.items():
  if eid in enc:
   for x in enc[eid]['levels']:
    if x['level']==lv:x['recipe']=[{'tag':f'ENCHANTMENT_{eid.upper()}_{lv-1}','quantity':1},{'tag':tag,'quantity':1}]
-validCats=set(c for e in enc.values() for c in e['categories'])|{'VACUUM'}
+validCats=set(c for e in enc.values() for c in e['categories'])|{'VACUUM','WAND','DEPLOYABLE'}
 fields=['id','name','category','tier','stats','upgrade_costs','gemstone_slots','requirements','dungeon_item','dungeon_item_conversion_cost']
 clean=[]
 for i in items:
@@ -163,6 +163,13 @@ unique=[
  {'id':'art_of_peace','name':'Art of Peace','icon':'THE_ART_OF_PEACE','categories':['HELMET','CHESTPLATE','LEGGINGS','BOOTS'],'max':1,'materials':[{'tag':'THE_ART_OF_PEACE','quantity':1}],'wiki':'https://hypixelskyblock.minecraft.wiki/w/The_Art_Of_Peace'},
  {'id':'farming_for_dummies','name':'Farming for Dummies','icon':'FARMING_FOR_DUMMIES','categories':['FARMING_TOOL','AXE','VACUUM'],'max':5,'materials':[{'tag':'FARMING_FOR_DUMMIES','quantity':1}],'wiki':'https://hypixelskyblock.minecraft.wiki/w/Farming_For_Dummies'},
  {'id':'divan_powder_coating','name':"Divan's Powder Coating",'icon':'DIVAN_POWDER_COATING','itemIds':['DIVAN_HELMET','DIVAN_CHESTPLATE','DIVAN_LEGGINGS','DIVAN_BOOTS'],'categories':['DRILL'],'max':1,'materials':[{'tag':'DIVAN_POWDER_COATING','quantity':1}],'wiki':'https://hypixelskyblock.minecraft.wiki/w/Divan%27s_Powder_Coating'}]
+RIGHT_CLICK_ITEMS=['ASPECT_OF_THE_END','ASPECT_OF_THE_VOID','NECRON_BLADE','HYPERION','ASTRAEA','VALKYRIE','SCYLLA','ZOMBIE_SWORD','ORNATE_ZOMBIE_SWORD','FLORID_ZOMBIE_SWORD','SPIRIT_SCEPTRE','STARRED_BAT_WAND','BONZO_STAFF','STARRED_BONZO_STAFF','SOUL_WHIP','GIANTS_SWORD','WITHER_CLOAK','FIREDUST_DAGGER','KINDLEBANE_DAGGER','PYROCHAOS_DAGGER','TWILIGHT_DAGGER','MAWDREDGE_DAGGER','DEATHRIPPER_DAGGER']
+POWER_SCROLLS=[(x,x.title()+' Power Scroll') for x in ['RUBY','SAPPHIRE','JASPER','AMETHYST','AMBER','OPAL']]
+unique += [
+ {'id':'book_of_stats','name':'Book of Stats','icon':'BOOK_OF_STATS','menu':'books','categories':['SWORD','LONGSWORD','BOW','FISHING_WEAPON'],'max':1,'materials':[{'tag':'BOOK_OF_STATS','quantity':1}],'wiki':'https://hypixelskyblock.minecraft.wiki/w/Book_Of_Stats'},
+ {'id':'mana_disintegrator','name':'Mana Disintegrators','icon':'MANA_DISINTEGRATOR','categories':['WAND','DEPLOYABLE'],'max':10,'materials':[{'tag':'MANA_DISINTEGRATOR','quantity':1}],'wiki':'https://hypixelskyblock.minecraft.wiki/w/Mana_Disintegrator'},
+ {'id':'jalapeno_book','name':'Jalapeno Book','icon':'JALAPENO_BOOK','menu':'books','categories':['DEPLOYABLE'],'max':1,'materials':[{'tag':'JALAPENO_BOOK','quantity':1}],'wiki':'https://hypixelskyblock.minecraft.wiki/w/Jalapeno_Book'},
+ {'id':'power_scroll','name':'Power Scroll','icon':'SAPPHIRE_POWER_SCROLL','categories':['WAND','PICKAXE','DRILL'],'itemIds':RIGHT_CLICK_ITEMS,'choices':[{'tag':x+'_POWER_SCROLL','name':name,'icon':x+'_POWER_SCROLL'} for x,name in POWER_SCROLLS],'wiki':'https://hypixelskyblock.minecraft.wiki/w/Power_Scrolls'}]
 out={'updated':datetime.date.today().isoformat(),'items':clean,'enchants':sorted(enc.values(),key=lambda x:x['name']),'conflicts':pools,'reforges':rs,'uniqueUpgrades':unique,'bazaar':sorted(bazaar),'names':names,'sources':{'items':'https://api.hypixel.net/v2/resources/skyblock/items','enchants':'https://hypixelskyblock.minecraft.wiki/w/Enchantments','ultimate':'https://hypixelskyblock.minecraft.wiki/w/Ultimate_Enchantments','reforges':'https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO'}}
 (ROOT/'public/catalog.json').write_text(json.dumps(out,separators=(',',':'),ensure_ascii=False))
 

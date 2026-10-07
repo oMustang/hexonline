@@ -61,6 +61,7 @@ export function buildPlan(catalog,item,state) {
  if(u.fuming)add('Fuming Potato Books',[{tag:'FUMING_POTATO_BOOK',quantity:typeof u.fuming==='number'?u.fuming:5}]);
  if(u.war)add('The Art of War',[{tag:'THE_ART_OF_WAR',quantity:1}]);
  for(const upgrade of availableUniqueUpgrades(catalog,item)) {
+  if(upgrade.choices){const choice=upgrade.choices.find(c=>c.tag===u.unique?.[upgrade.id]);if(choice)add(choice.name,[{tag:choice.tag,quantity:1}]);continue}
   const count=Math.max(0,Math.min(upgrade.max||1,Number(u.unique?.[upgrade.id])||0));
   if(count)add(upgrade.name,upgrade.materials.map(m=>({...m,quantity:m.quantity*count})));
  }

@@ -1,4 +1,4 @@
-import {defaultState,applicable,availableReforges,selectEnchant,weapon,armor,gemTypes,roman} from './core.js';
+import {defaultState,applicable,availableReforges,availableUniqueUpgrades,selectEnchant,weapon,armor,gemTypes,roman} from './core.js';
 export const unreadable='Could not read the item reliably. Upload a sharper, cropped image of the full item tooltip.';
 const clean=s=>s.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const escaped=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -31,6 +31,12 @@ export function parseTooltip(text,confidence,catalog,item){
   const m=new RegExp(escaped(label)+'?\\s*[:=]\\s*(\\d+)','i').exec(text);if(m){const count=Number(m[1]);if(count>max||!(weapon(item)||armor(item)))throw Error(unreadable);state.upgrades[key]=count;if(count)detected.push(count+' '+label)}
  }
  if(/\b(?:The )?Art of War\s*[:=]\s*(?:Yes|Applied)/i.test(text)){if(!weapon(item))throw Error(unreadable);state.upgrades.war=true;detected.push('Art of War')}
+ for(const upgrade of availableUniqueUpgrades(catalog,item)){
+  if(upgrade.choices){const m=new RegExp(escaped(upgrade.name)+'\\s*[:=]\\s*([A-Za-z ]+?)(?:\\s+Power Scroll)?(?:$|[,;])','im').exec(text);if(m){const choice=upgrade.choices.find(c=>clean(c.name.replace(/ power scroll$/i,''))===clean(m[1]));if(!choice)throw Error(unreadable);state.upgrades.unique[upgrade.id]=choice.tag;detected.push(choice.name)}continue}
+  const count=new RegExp(escaped(upgrade.name.replace(/s$/,''))+'s?\\s*[:=]\\s*(\\d+)','i').exec(text);
+  if(count){const n=Number(count[1]);if(n<1||n>(upgrade.max||1))throw Error(unreadable);state.upgrades.unique[upgrade.id]=n;detected.push(((upgrade.max||1)>1?n+' ':'')+upgrade.name);continue}
+  if(new RegExp(escaped(upgrade.name)+'\\s*[:=]\\s*(?:Yes|Applied)','i').test(text)||(upgrade.id==='book_of_stats'&&/\bKills?\s*[:=]\s*[\d,]+/i.test(text))){state.upgrades.unique[upgrade.id]=1;detected.push(upgrade.name)}
+ }
  // Gem type/quality can only be imported when written out, not inferred from color.
  for(const m of text.matchAll(/\bGem(?:stone)?\s+Slot\s+(\d+)\s*[:=]\s*(Rough|Flawed|Fine|Flawless|Perfect)\s+(Ruby|Amethyst|Sapphire|Jasper|Onyx|Jade|Amber|Topaz|Opal|Aquamarine|Citrine|Peridot)\b/gi)){
   const ix=Number(m[1])-1,slot=item.gemstone_slots?.[ix],type=m[3].toUpperCase();if(!slot||!gemTypes(slot.slot_type).includes(type))throw Error(unreadable);state.gems[ix]=m[2].toUpperCase()+'_'+type+'_GEM';detected.push(m[2]+' '+m[3]);

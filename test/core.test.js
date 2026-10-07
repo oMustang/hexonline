@@ -44,8 +44,8 @@ test('normalization preserves reported weekly volume without inventing missing v
 });
 test('unique upgrades are limited to compatible items and include every material',()=>{
  const hyperion=catalog.items.find(i=>i.id==='HYPERION'),aotv=catalog.items.find(i=>i.id==='ASPECT_OF_THE_VOID');
- assert.deepEqual(availableUniqueUpgrades(catalog,hyperion).map(x=>x.id),['implosion','shadow_warp','wither_shield']);
- assert.deepEqual(availableUniqueUpgrades(catalog,aotv).map(x=>x.id),['etherwarp','transmission_tuner']);
+ assert.deepEqual(availableUniqueUpgrades(catalog,hyperion).map(x=>x.id),['implosion','shadow_warp','wither_shield','book_of_stats','power_scroll']);
+ assert.deepEqual(availableUniqueUpgrades(catalog,aotv).map(x=>x.id),['etherwarp','transmission_tuner','book_of_stats','power_scroll']);
  const s=defaultState();s.item=aotv.id;s.buyBase=false;s.upgrades.unique={etherwarp:1,transmission_tuner:4};
  const lines=buildPlan(catalog,aotv,s).flatMap(x=>x.options[0]);
  assert.ok(lines.some(x=>x.tag==='ETHERWARP_CONDUIT'&&x.quantity===1));assert.ok(lines.some(x=>x.tag==='ETHERWARP_MERGER'&&x.quantity===1));assert.ok(lines.some(x=>x.tag==='TRANSMISSION_TUNER'&&x.quantity===4));
@@ -53,5 +53,14 @@ test('unique upgrades are limited to compatible items and include every material
 test('item-specific reforges stay item-specific',()=>{
  const midas=catalog.items.find(i=>i.id==='MIDAS_SWORD'),aotv=catalog.items.find(i=>i.id==='ASPECT_OF_THE_VOID'),claymore=catalog.items.find(i=>i.id==='DARK_CLAYMORE');
  assert.ok(availableReforges(catalog,midas).some(x=>x.tag==='MIDAS_JEWEL'));assert.ok(availableReforges(catalog,aotv).some(x=>x.tag==='AOTE_STONE'));assert.ok(!availableReforges(catalog,claymore).some(x=>['MIDAS_JEWEL','AOTE_STONE'].includes(x.tag)));
+});
+test('wands and deployables expose only their valid Hex upgrades',()=>{
+ const wand=catalog.items.find(i=>i.id==='WAND_OF_ATONEMENT'),orb=catalog.items.find(i=>i.id==='PLASMAFLUX_POWER_ORB');assert.ok(wand);assert.ok(orb);
+ assert.deepEqual(availableUniqueUpgrades(catalog,wand).map(x=>x.id),['mana_disintegrator','power_scroll']);
+ assert.deepEqual(availableUniqueUpgrades(catalog,orb).map(x=>x.id),['mana_disintegrator','jalapeno_book']);
+});
+test('power scroll choice is exclusive and prices the selected scroll',()=>{
+ const wand=catalog.items.find(i=>i.id==='WAND_OF_ATONEMENT'),s=defaultState();s.item=wand.id;s.buyBase=false;s.upgrades.unique={power_scroll:'JASPER_POWER_SCROLL'};
+ const lines=buildPlan(catalog,wand,s).flatMap(x=>x.options[0]);assert.deepEqual(lines,[{tag:'JASPER_POWER_SCROLL',quantity:1}]);
 });
 

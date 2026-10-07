@@ -26,30 +26,14 @@ def texture_hash(skin):
         return None
 
 def render_head(skin):
-    """Minecraft head UVs, with the transparent outer hat layer and face shading."""
+    """Render the front Minecraft head UV and outer layer as a clean inventory icon."""
     if skin.size not in [(64, 64), (64, 32)]:
         raise ValueError(f'Unsupported skin size: {skin.size}')
     skin = skin.convert('RGBA')
     out = Image.new('RGBA', (64, 64))
-    # Each pair is base-face UV + hat-face UV; the four vertices follow UV order.
-    faces = [
-        ((8, 0, 16, 8), (40, 0, 48, 8), [(32, 7), (56, 19), (32, 31), (8, 19)], 1.0),
-        ((8, 8, 16, 16), (40, 8, 48, 16), [(8, 19), (32, 31), (32, 57), (8, 45)], .88),
-        ((0, 8, 8, 16), (32, 8, 40, 16), [(32, 31), (56, 19), (56, 45), (32, 57)], .7),
-    ]
-    for base, hat, points, shade in faces:
-        face = Image.alpha_composite(skin.crop(base), skin.crop(hat))
-        face = ImageEnhance.Brightness(face).enhance(shade)
-        draw = ImageDraw.Draw(out)
-        p, q, _, s = points
-        for y in range(8):
-            for x in range(8):
-                def vertex(u, v):
-                    return (p[0] + (q[0]-p[0])*u/8 + (s[0]-p[0])*v/8,
-                            p[1] + (q[1]-p[1])*u/8 + (s[1]-p[1])*v/8)
-                color = face.getpixel((x, y))
-                if color[3]:
-                    draw.polygon([vertex(x,y), vertex(x+1,y), vertex(x+1,y+1), vertex(x,y+1)], fill=color)
+    face = Image.alpha_composite(skin.crop((8,8,16,16)), skin.crop((40,8,48,16)))
+    face = face.resize((48,48), Image.Resampling.NEAREST)
+    out.alpha_composite(face, (8,8))
     return out
 
 def main():
@@ -102,7 +86,7 @@ def main():
     records = {tag:{'source':'hypixel-head','textureHash':digest,'sprite':True,'className':'head-icon '+positions[digest]} for tag,digest in sorted(heads.items())}
     atlas.save(ROOT/'public/head-atlas.png', optimize=True)
     (ROOT/'public/heads.css').write_text('\n'.join(css)+'\n')
-    (ROOT/'public/head-atlas.json').write_text(json.dumps({'source':{'endpoint':ENDPOINT,'lastUpdated':resource.get('lastUpdated'),'resourceSha256':hashlib.sha256(raw).hexdigest(),'rendering':'Isometric head with outer skin layer; resource packs take precedence'},'items':records},separators=(',',':'))+'\n')
+    (ROOT/'public/head-atlas.json').write_text(json.dumps({'source':{'endpoint':ENDPOINT,'lastUpdated':resource.get('lastUpdated'),'resourceSha256':hashlib.sha256(raw).hexdigest(),'rendering':'Front head face with outer skin layer; resource packs take precedence'},'items':records},separators=(',',':'))+'\n')
     print(json.dumps({'headItems':len(heads),'uniqueTextures':len(digests),'selectableHeads':sum(i['id'] in heads for i in catalog['items'])}), flush=True)
 
 if __name__ == '__main__':
