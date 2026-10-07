@@ -34,7 +34,7 @@ export function enchantPlan(e,level) {
 export function buildPlan(catalog,item,state) {
  const groups=[];const add=(name,lines,fee=0,note='')=>groups.push({name,options:[lines],fee,note});
  if(state.buyBase)add('Clean '+item.name,[{tag:item.id,quantity:1,market:'auction',clean:true}]);
- for(const [id,level] of Object.entries(state.enchants)) {const e=catalog.enchants.find(e=>e.id===id);if(!e||!applicable(e,item))continue;groups.push({name:`${e.name} ${roman(level)}`,fee:0,...enchantPlan(e,level)});}
+ for(const [id,level] of Object.entries(state.enchants)) {const e=catalog.enchants.find(e=>e.id===id);if(!e||!applicable(e,item))continue;groups.push({name:`${e.name} ${level}`,fee:0,...enchantPlan(e,level)});}
  const u=state.upgrades;
  if(u.recomb)add('Recombobulator',[{tag:'RECOMBOBULATOR_3000',quantity:1}]);
  if(u.hpb)add('Hot Potato Books',[{tag:'HOT_POTATO_BOOK',quantity:typeof u.hpb==='number'?u.hpb:10}]);
@@ -95,4 +95,5 @@ export function resolvePlan(groups,snapshots,{threshold=5,mode='smart',overrides
 }
 export const defaultState=()=>({item:'DARK_CLAYMORE',buyBase:true,enchants:{},upgrades:{recomb:false,hpb:false,fuming:false,war:false,stars:0,reforge:''},gems:{},threshold:5,mode:'smart',overrides:{}});
 export function claymorePreset(){const s=defaultState();s.enchants={ultimate_chimera:3,critical:7,ender_slayer:7,fire_aspect:3,first_strike:4,lethality:6,prosecute:6,sharpness:7,smite:7,titan_killer:7};s.upgrades={recomb:true,hpb:true,fuming:true,war:true,stars:10,reforge:'WITHER_BLOOD'};s.gems={0:'PERFECT_ONYX_GEM',1:'PERFECT_ONYX_GEM'};return s;}
+
 

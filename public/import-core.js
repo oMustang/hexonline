@@ -20,7 +20,7 @@ export function parseTooltip(text,confidence,catalog,item){
  }
  // A known enchant without a readable level must not silently disappear.
  for(const e of catalog.enchants.filter(e=>applicable(e,item))){const standalone=lines.some(s=>new RegExp('(?:^|[,;]\\s*)'+escaped(e.name)+'(?:\\s|[,;]|$)','i').test(s));if(standalone&&!state.enchants[e.id])throw Error(unreadable)}
- for(const [id,n] of Object.entries(state.enchants)){const e=catalog.enchants.find(e=>e.id===id);detected.push(e.name+' '+roman(n))}
+ for(const [id,n] of Object.entries(state.enchants)){const e=catalog.enchants.find(e=>e.id===id);detected.push(e.name+' '+n)}
  const rs=availableReforges(catalog,item),ref=rs.find(r=>clean(title).startsWith(clean(r.name)+' '+base));if(ref){state.upgrades.reforge=ref.tag;detected.push(ref.name)}
  const stars=(title.match(/[★✪]/g)||[]).length,starLine=/\b(?:Dungeon )?Stars?\s*[:=]\s*(\d{1,2})\b/i.exec(text),n=starLine?Number(starLine[1]):stars;
  const max=item.dungeon_item||item.dungeon_item_conversion_cost?Math.min(10,(item.upgrade_costs?.length||0)+5):item.upgrade_costs?.length||0;
@@ -38,3 +38,4 @@ export function parseTooltip(text,confidence,catalog,item){
  if(!detected.length&&!/\b(?:Damage|Strength|Health|Defense|Mining Speed)\s*:/i.test(text))throw Error(unreadable);
  return {state,detected,text,confidence};
 }
+
