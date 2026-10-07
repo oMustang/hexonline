@@ -1,15 +1,24 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Choose a Hypixel SkyBlock item, select its upgrades, and see the cost."><meta name="theme-color" content="#101012"><title>Hex Online</title><link rel="icon" href="/hex.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="preconnect" href="https://cdn.jsdelivr.net"><script type="module" src="/app.js"></script></head>
+<html lang="en" data-theme="light">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Plan your next Hypixel SkyBlock upgrade. Choose enchants, compare material costs, and build with confidence."><meta name="theme-color" content="#f8f7f4"><title>Hex Online · SkyBlock upgrade planner</title><link rel="icon" href="/hex.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/textures.css"><script type="module" src="/app.js"></script></head>
 <body class="home-page">
-<main class="home-shell">
-<a class="home-brand" href="/" aria-label="Hex Online home"><img src="/hex.svg" width="52" height="52" alt=""><span>HEX ONLINE</span></a>
+<a class="skip-link" href="#home-search">Skip to item search</a>
+<header class="site-header"><a class="brand" href="/" aria-label="Hex Online home"><img src="/hex.svg" width="30" height="30" alt=""><span>Hex<span class="brand-light">Online</span></span></a><nav aria-label="Main navigation"><a class="nav-link active" href="/">Item planner</a><a class="nav-link" href="#how-it-works">How it works</a><button id="theme" class="icon-button" aria-label="Switch light and dark theme">◐</button></nav></header>
+<main>
+<section class="home-shell" aria-labelledby="hero-title">
+<div class="eyebrow"><span class="status-dot"></span> THE SKYBLOCK UPGRADE PLANNER</div>
+<h1 id="hero-title">Your next upgrade.<br><span>Down to the coin.</span></h1>
+<p class="hero-description">Find your item. Pick your upgrades.<br class="mobile-break"> Know what you’ll need before you buy.</p>
 <form id="home-search-form" class="home-search-wrap" role="search" autocomplete="off">
 <label class="sr-only" for="home-search">Search SkyBlock items</label>
-<div class="home-search"><span aria-hidden="true">⌕</span><input id="home-search" type="search" placeholder="Search an item…" autocomplete="off" aria-controls="home-results" aria-expanded="false"></div>
-<div id="home-results" class="item-results home-results" role="listbox" hidden></div>
+<div class="home-search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="1.6"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="1.6"/></svg><input id="home-search" type="search" placeholder="Search any SkyBlock item…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="home-results" aria-expanded="false"><kbd aria-hidden="true">/</kbd></div>
+<div id="home-results" class="item-results home-results" role="listbox" aria-label="Matching SkyBlock items" hidden></div>
+<p id="search-status" class="search-hint" role="status">Loading item catalog…</p>
 </form>
+</section>
+<section class="browse-section" aria-labelledby="browse-title"><div class="section-top"><div><p class="eyebrow small">A PLACE TO START</p><h2 id="browse-title">Find your next build</h2></div><div class="category-chips" role="group" aria-label="Browse item category"><button data-category="popular" aria-pressed="true">Popular</button><button data-category="SWORD" aria-pressed="false">Swords</button><button data-category="BOW" aria-pressed="false">Bows</button><button data-category="armor" aria-pressed="false">Armor</button><button data-category="tools" aria-pressed="false">Tools</button></div></div><div id="featured-items" class="featured-grid" aria-live="polite"></div></section>
+<section id="how-it-works" class="how-section" aria-labelledby="how-title"><div class="section-top"><div><p class="eyebrow small">LESS GUESSWORK. MORE SKYBLOCK.</p><h2 id="how-title">A better build starts here.</h2></div><p>One clear plan, from item to materials.</p></div><div class="steps-grid"><article><span class="step-number">01</span><h3>Choose your item</h3><p>Search weapons, armor, and tools to open a build made for that item.</p></article><article><span class="step-number">02</span><h3>Make it yours</h3><p>Pick enchant levels, reforges, stars, and gemstones. Your plan updates as you go.</p></article><article><span class="step-number">03</span><h3>See the full cost</h3><p>Check the materials and estimated market prices, then save or share your build.</p></article></div></section>
 </main>
-<div id="toast" class="toast" role="status" hidden></div>
-<noscript>This item planner needs JavaScript enabled.</noscript>
+<footer class="site-footer"><a class="brand" href="/"><img src="/hex.svg" width="22" height="22" alt=""><span>Hex<span class="brand-light">Online</span></span></a><span>Made for your next upgrade.</span><a href="https://sky.coflnet.com/" target="_blank" rel="noreferrer">Market data by SkyCofl ↗</a></footer>
+<div id="toast" class="toast" role="status" hidden></div><noscript>This item planner needs JavaScript enabled.</noscript>
 </body></html>
