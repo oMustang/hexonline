@@ -34,7 +34,7 @@ function renderEnchants(){
  $('enchants-list').innerHTML=render(all.filter(e=>!e.ultimate&&e.name.toLowerCase().includes(q)));
  $('ultimate-heading').hidden=!all.some(e=>e.ultimate&&e.name.toLowerCase().includes(q));
  $('ultimate-list').innerHTML=render(all.filter(e=>e.ultimate&&e.name.toLowerCase().includes(q)));
- $('enchant-count').textContent=Object.keys(state.enchants).length?Object.keys(state.enchants).length:'';
+ $('ultimate-list').hidden=$('ultimate-heading').hidden;
 }
 function renderUpgrades(){
  const i=item(),u=state.upgrades,check=(k,t)=>'<label class="check-row"><input type="checkbox" data-upgrade="'+k+'" '+(u[k]?'checked':'')+'><span>'+t+'</span></label>';
@@ -52,7 +52,7 @@ function renderPreview(){
  const rows=ench.map(({e,lv})=>'<div class="build-entry"><span>'+esc(e.name)+' '+lv+'</span><button type="button" data-remove-enchant="'+esc(e.id)+'" aria-label="Remove '+esc(e.name)+'">×</button></div>');
  const u=state.upgrades,up=[];if(u.recomb)up.push(['Recombobulator',()=>{state.upgrades.recomb=false}]);if(u.hpb)up.push(['10 Hot Potato Books',()=>{state.upgrades.hpb=false}]);if(u.fuming)up.push(['5 Fuming Potato Books',()=>{state.upgrades.fuming=false}]);if(u.war)up.push(['Art of War',()=>{state.upgrades.war=false}]);if(u.stars)up.push([u.stars+' stars',()=>{state.upgrades.stars=0}]);if(u.reforge){const r=catalog.reforges.find(x=>x.tag===u.reforge);if(r)up.push([r.name,()=>{state.upgrades.reforge='';delete state.reforgeFee}])}for(const [n,tag]of Object.entries(state.gems))if(tag)up.push([name(tag),()=>delete state.gems[n]]);
  rows.push(...up.map(([t],n)=>'<div class="build-entry"><span>'+esc(t)+'</span><button type="button" data-remove-upgrade="'+n+'" aria-label="Remove '+esc(t)+'">×</button></div>'));
- $('selected-build').innerHTML=rows.join('')||'<p class="empty-build">Choose an enchant or upgrade.</p>';$('enchant-count').textContent=ench.length?ench.length+' enchants':'';
+ $('selected-build').innerHTML=rows.join('')||'<p class="empty-build">Choose an enchant or upgrade.</p>';$('enchant-count').textContent=rows.length?rows.length+' selected':'';
 }
 function planned(){return buildPlan(catalog,item(),state)}
 function estimate(){return resolvePlan(planned(),snapshots,state)}
@@ -89,7 +89,7 @@ function searchHome(){
 }
 function setTab(tab){currentTab=tab;for(const b of document.querySelectorAll('[data-tab]')){const on=b.dataset.tab===tab;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));$('panel-'+b.dataset.tab).hidden=!on}}
 function renderFeatured(category){
- const defaults=['HYPERION','TERMINATOR','DIVAN_DRILL','ASPECT_OF_THE_END'];
+ const defaults=['HYPERION','TERMINATOR','DIVAN_DRILL','POWER_WITHER_CHESTPLATE'];
  const choices=category==='popular'?defaults.map(id=>catalog.items.find(i=>i.id===id)).filter(Boolean):catalog.items.filter(i=>category==='armor'?armor(i):category==='tools'?['PICKAXE','DRILL','FARMING_TOOL','HOE','AXE','FISHING_ROD'].includes(i.category):i.category===category).sort((a,b)=>Number(!!icons[b.id]?.sprite)-Number(!!icons[a.id]?.sprite)).slice(0,4);
  $('featured-items').innerHTML=choices.map(i=>'<a class="featured-card" href="'+esc(itemURL(i.id))+'">'+iconMarkup(i.id,'featured-icon')+'<span class="card-arrow" aria-hidden="true">↗</span><h3>'+esc(i.name)+'</h3><p>'+esc(i.tier+' · '+i.category.replaceAll('_',' '))+'</p></a>').join('');
 }
