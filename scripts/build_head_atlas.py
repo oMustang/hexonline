@@ -48,9 +48,8 @@ def render_head(skin, side_uv=((0,8,8,16),(32,8,40,16))):
     for base,hat,points,shade,rotation in faces:
         base_face=skin.crop(base)
         hat_face=skin.crop(hat)
-        if rotation:
-            # Keep the original side UV orientation, then flip it horizontally
-            # so facial features align with the front of the head.
+        if rotation is not None:
+            # Apply any face-specific UV transform before projecting it.
             base_face=base_face.transpose(rotation)
             hat_face=hat_face.transpose(rotation)
         face=ImageEnhance.Brightness(Image.alpha_composite(base_face,hat_face)).enhance(shade)
@@ -104,7 +103,7 @@ def main():
     positions = {}
     # Bump this query whenever regenerated atlas pixels change so browsers
     # don't keep showing a previous texture at the same static asset URL.
-    css = [f'.texture-icon.head-icon{{background-image:url(/head-atlas.png?v=6);background-size:{cols*36}px {rows*36}px}}']
+    css = [f'.texture-icon.head-icon{{background-image:url(/head-atlas.png?v=7);background-size:{cols*36}px {rows*36}px}}']
     for n, digest in enumerate(digests):
         x, y = n%cols, n//cols
         atlas.alpha_composite(rendered[digest], (x*cell,y*cell))
@@ -119,3 +118,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+
