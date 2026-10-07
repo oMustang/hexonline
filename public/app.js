@@ -1,150 +1,144 @@
-import {roman,weapon,armor,applicable,selectEnchant,gemTypes,availableReforges,buildPlan,resolvePlan,defaultState,claymorePreset} from './core.js';
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const coins=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(n)+' coins';
-let catalog,state=defaultState(),snapshots={},currentTab='enchants',fetching=false,quoteTimer,toastTimer;
-const storage={get(k){try{return localStorage.getItem(k);}catch{return null;}},set(k,v){try{localStorage.setItem(k,v);}catch{}}};
-function normalize(s){
- const d=defaultState();if(!s||typeof s!=='object')return d;
- const item=catalog.items.find(i=>i.id===s.item)||catalog.items.find(i=>i.id===d.item);
- d.item=item.id;d.buyBase=s.buyBase!==false;d.threshold=Math.max(0,Math.min(50,Number(s.threshold) || (s.threshold===0?0:5)));d.mode=['smart','order','instant'].includes(s.mode)?s.mode:'smart';
- for(const [id,lv] of Object.entries(s.enchants||{})){const e=catalog.enchants.find(e=>e.id===id);if(e&&applicable(e,item)&&e.levels.some(x=>x.level===Number(lv)))d.enchants=selectEnchant(d.enchants,id,Number(lv),catalog);}
- const u=s.upgrades||{};d.upgrades.recomb=!!u.recomb;
- if(weapon(item)||armor(item)){d.upgrades.hpb=!!u.hpb;d.upgrades.fuming=!!u.fuming;}
- if(weapon(item))d.upgrades.war=!!u.war;
- const max=item.dungeon_item||item.dungeon_item_conversion_cost?Math.min(10,(item.upgrade_costs?.length||0)+5):item.upgrade_costs?.length||0;
- d.upgrades.stars=Math.max(0,Math.min(max,Math.floor(Number(u.stars)||0)));
- if(availableReforges(catalog,item).some(r=>r.tag===u.reforge))d.upgrades.reforge=u.reforge;
- for(const [ix,tag] of Object.entries(s.gems||{})){const slot=item.gemstone_slots?.[ix];const m=/^(ROUGH|FLAWED|FINE|FLAWLESS|PERFECT)_([A-Z]+)_GEM$/.exec(tag);if(slot&&m&&gemTypes(slot.slot_type).includes(m[2]))d.gems[ix]=tag;}
- if(s.reforgeFee!=null&&Number.isFinite(Number(s.reforgeFee))&&Number(s.reforgeFee)>=0)d.reforgeFee=Number(s.reforgeFee);
- for(const [tag,n] of Object.entries(s.overrides||{}))if(catalog.names[tag]||catalog.bazaar.includes(tag))if(Number(n)>0&&Number.isFinite(Number(n)))d.overrides[tag]=Number(n);
- return d;
+import {roman,weapon,armor,applicable,selectEnchant,gemTypes,availableReforges,buildPlan,resolvePlan,defaultState} from './core.js';
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RAW='https://raw.githubusercontent.com/oMustang/SkyblockTextures/b1135edd3f1d6830405d7210651f99898307b896/';
+const coin=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(n)+' coins';
+const compact=n=>{if(!Number.isFinite(n))return '—';const a=Math.abs(n);return (a>=1e9?(n/1e9).toFixed(2)+'B':a>=1e6?(n/1e6).toFixed(2)+'M':a>=1e3?(n/1e3).toFixed(1)+'K':Math.round(n).toLocaleString('en-US'))+' coins';};
+let catalog,icons={},state=defaultState(),snapshots={},currentTab='enchants',fetching=false,quoteTimer,toastTimer,undoState=null;
+const storage={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+function theme(){document.documentElement.dataset.theme=storage.get('hex-theme')||'dark'}
+function item(){return catalog.items.find(i=>i.id===state.item)}
+function itemURL(id){return '/hex/?item='+encodeURIComponent(id)}
+function iconPath(id){return icons[id]?.texture&&!icons[id]?.animation?RAW+icons[id].texture:'/missing.svg'}
+function iconMarkup(id,cls){return '<img class="'+(cls||'item-icon')+'" src="'+esc(iconPath(id))+'" alt="" loading="lazy" decoding="async" width="36" height="36" onerror="this.onerror=null;this.src=\'/hex.svg\';this.classList.add(\'missing-icon\')">'}
+function name(tag){if(catalog.names[tag])return catalog.names[tag];if(tag.startsWith('ENCHANTMENT_')){const m=/^ENCHANTMENT_(.*)_(\d+)$/.exec(tag),e=catalog.enchants.find(e=>e.id===m?.[1]?.toLowerCase());if(e)return e.name+' '+roman(Number(m[2]))+' book'}return tag.replaceAll('_',' ').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())}
+function toast(message,undo){const t=$('toast');t.innerHTML='<span>'+esc(message)+'</span>'+(undo?'<button data-undo class="undo-button">Undo</button>':'');t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,5000)}
+function save(){storage.set('hex-build-v1',JSON.stringify(state));storage.set('hex-build-v1-'+state.item,JSON.stringify(state))}
+function loadBuild(id){let s;try{s=JSON.parse(storage.get('hex-build-v1-'+id)||storage.get('hex-build-v1'))}catch{}if(s&&id&&s.item!==id)s={...defaultState(),threshold:s.threshold,mode:s.mode};return s}
+function normalize(s,itemId){
+ const d=defaultState(),found=catalog.items.find(i=>i.id===itemId)||catalog.items.find(i=>i.id===s?.item)||catalog.items.find(i=>i.id===d.item);d.item=found.id;
+ if(!s||typeof s!=='object')s={};d.buyBase=s.buyBase!==false;d.threshold=Math.max(0,Math.min(50,Number(s.threshold)||(s.threshold===0?0:5)));d.mode=['smart','order','instant'].includes(s.mode)?s.mode:'smart';
+ for(const [id,lv] of Object.entries(s.enchants||{})){const e=catalog.enchants.find(e=>e.id===id);if(e&&applicable(e,found)&&e.levels.some(x=>x.level===Number(lv)))d.enchants=selectEnchant(d.enchants,id,Number(lv),catalog)}
+ const u=s.upgrades||{};d.upgrades.recomb=!!u.recomb;if(weapon(found)||armor(found)){d.upgrades.hpb=!!u.hpb;d.upgrades.fuming=!!u.fuming}if(weapon(found))d.upgrades.war=!!u.war;
+ const max=found.dungeon_item||found.dungeon_item_conversion_cost?Math.min(10,(found.upgrade_costs?.length||0)+5):found.upgrade_costs?.length||0;d.upgrades.stars=Math.max(0,Math.min(max,Math.floor(Number(u.stars)||0)));
+ if(availableReforges(catalog,found).some(r=>r.tag===u.reforge))d.upgrades.reforge=u.reforge;
+ for(const [ix,tag]of Object.entries(s.gems||{})){const slot=found.gemstone_slots?.[ix],m=/^(ROUGH|FLAWED|FINE|FLAWLESS|PERFECT)_([A-Z]+)_GEM$/.exec(tag);if(slot&&m&&gemTypes(slot.slot_type).includes(m[2]))d.gems[ix]=tag}
+ if(s.reforgeFee!=null&&Number(s.reforgeFee)>=0)d.reforgeFee=Number(s.reforgeFee);for(const [tag,n]of Object.entries(s.overrides||{}))if((catalog.names[tag]||catalog.bazaar.includes(tag))&&Number(n)>0)d.overrides[tag]=Number(n);return d;
 }
-function item(){return catalog.items.find(i=>i.id===state.item);}
-function name(tag){if(catalog.names[tag])return catalog.names[tag];if(tag.startsWith('ENCHANTMENT_')){const [_,id,lv]=/^ENCHANTMENT_(.*)_(\d+)$/.exec(tag)||[];const e=catalog.enchants.find(e=>e.id===id?.toLowerCase());if(e)return e.name+' '+roman(Number(lv))+' book';}return tag.replaceAll('_',' ').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());}
-function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3000);}
-function save(){storage.set('hex-build-v1',JSON.stringify(state));}
-function update(){save();renderPreview();renderPrices();clearTimeout(quoteTimer);quoteTimer=setTimeout(fetchPrices,350);}
+function updateURL(){const u=new URL(location.href);u.searchParams.set('item',state.item);history.replaceState({item:state.item},'',u)}
+function update(){save();renderHeader();renderPreview();renderPrices();clearTimeout(quoteTimer);quoteTimer=setTimeout(fetchPrices,180)}
+function choose(id,label,options,selected,searchable){
+ const current=options.find(x=>String(x.value)===String(selected))?.label||'None';
+ return '<div class="choice" data-choice="'+esc(id)+'"><button type="button" class="choice-trigger" aria-haspopup="listbox" aria-expanded="false" data-open-choice="'+esc(id)+'"><span>'+esc(label)+'</span><strong>'+esc(current)+'</strong><span aria-hidden="true">⌄</span></button><div class="choice-popover" data-choice-pop="'+esc(id)+'" hidden>'+(searchable?'<input class="choice-search" type="search" placeholder="Search '+esc(label.toLowerCase())+'…" aria-label="Search '+esc(label.toLowerCase())+'" data-choice-filter="'+esc(id)+'">':'')+'<div role="listbox" aria-label="'+esc(label)+'">'+options.map(o=>'<button type="button" role="option" aria-selected="'+(String(o.value)===String(selected))+'" data-choice-value="'+esc(id)+'" data-value="'+esc(o.value)+'">'+((o.icon||(icons[String(o.value)]?.texture?RAW+icons[String(o.value)].texture:null))?'<img src="'+esc(o.icon||(RAW+icons[String(o.value)].texture))+'" alt="" width="24" height="24" loading="lazy">':'')+'<span>'+esc(o.label)+'</span></button>').join('')+'</div></div></div>';
+}
 function renderEnchants(){
- const filter=$('enchant-search').value.toLowerCase();const list=catalog.enchants.filter(e=>applicable(e,item()));
- for(const ultimate of [false,true]){
-  const target=$(ultimate?'ultimate-list':'enchants-list');const scroll=target.scrollTop;const active=document.activeElement?.dataset?.enchant;
-  const filtered=list.filter(e=>e.ultimate===ultimate && (ultimate||e.name.toLowerCase().includes(filter)));
-  target.innerHTML=filtered.length?filtered.map((e,index)=>{
-   const lv=state.enchants[e.id]||0;const info=lv?buildPlan(catalog,item(),{...state,buyBase:false,enchants:{[e.id]:lv},upgrades:{},gems:{}})[0]?.note:'';
-   return `<div class="enchant-row ${lv?'selected':''}"><div><h3><span class="rune" aria-hidden="true">${['ᒷ','⍑','⍊','ᔑ','⎓','ꖎ'][index%6]}</span>${esc(e.name)}</h3><p>${e.description.startsWith('See the enchantment')?`<a href="${esc(e.wiki)}" target="_blank" rel="noreferrer">Effect & requirements ↗</a>`:esc(e.description)}</p>${lv?`<p>${esc(info)}</p>`:''}</div><label><span class="sr-only">${esc(e.name)} level</span><select data-enchant="${esc(e.id)}"><option value="0">—</option>${e.levels.map(x=>`<option value="${x.level}" ${lv===x.level?'selected':''}>${roman(x.level)}</option>`).join('')}</select></label></div>`;
-  }).join(''):'<p class="empty-list">No matching enchantments for this item.</p>';
-  target.scrollTop=scroll;if(active){const select=target.querySelector(`select[data-enchant="${active}"]`);select?.focus({preventScroll:true});}
- }
- $('enchant-count').textContent=Object.keys(state.enchants).length?Object.keys(state.enchants).length+' selected':'';
+ const q=$('enchant-search').value.trim().toLowerCase(),all=catalog.enchants.filter(e=>applicable(e,item())),render=list=>list.map(e=>{
+  const lv=state.enchants[e.id]||0,plans=lv?buildPlan(catalog,item(),{...state,buyBase:false,enchants:{[e.id]:lv},upgrades:{},gems:{}})[0]:null,quote=plans?resolvePlan([plans],snapshots,state).groups[0]:null,price=plans?.options?.every(o=>!o.length)?(plans.xp?plans.xp+' XP levels':'No material cost'):quote?.complete?coin(quote.cost):quote?.lines.some(x=>x.status==='pending')?'Loading price…':quote?'Price unavailable':'';
+  return '<article class="enchant-row '+(lv?'selected':'')+'"><div class="enchant-main"><div class="enchant-name">'+'<span>'+esc(e.name)+'</span></div><details class="enchant-details"><summary>Details</summary><p>'+esc(e.description)+'</p><a href="'+esc(e.wiki)+'" target="_blank" rel="noreferrer">Requirements &amp; guide</a>'+(plans?'<p>'+esc(plans.note)+'</p><p id="enchant-price-'+esc(e.id)+'">Selected level · '+esc(price)+'</p>':'')+'</details></div><div class="level-wrap"><button type="button" class="level-trigger" data-level-open="'+esc(e.id)+'" aria-expanded="false">'+(lv?'Level '+lv:'Off')+' <span>⌄</span></button><div class="level-popover" data-level-pop="'+esc(e.id)+'" hidden><div class="level-grid">'+['Off',...e.levels.map(x=>String(x.level))].map((v,n)=>'<button type="button" data-level-set="'+esc(e.id)+'" data-value="'+(n?e.levels[n-1].level:0)+'" aria-pressed="'+(Number(v)===lv||v==='Off'&&!lv)+'">'+esc(v)+'</button>').join('')+'</div></div></div></article>';
+ }).join('')||'<p class="empty-list">No matching enchants.</p>';
+ $('enchants-list').innerHTML=render(all.filter(e=>!e.ultimate&&e.name.toLowerCase().includes(q)));
+ $('ultimate-heading').hidden=!all.some(e=>e.ultimate&&e.name.toLowerCase().includes(q));
+ $('ultimate-list').innerHTML=render(all.filter(e=>e.ultimate&&e.name.toLowerCase().includes(q)));
+ $('enchant-count').textContent=Object.keys(state.enchants).length?Object.keys(state.enchants).length:'';
 }
 function renderUpgrades(){
- const i=item(),u=state.upgrades;const check=(key,title,sub)=>`<label class="check-row"><span>${title}<small>${sub}</small></span><input type="checkbox" data-upgrade="${key}" ${u[key]?'checked':''}></label>`;
- let html='<div class="upgrade-group"><h3>The essentials</h3>'+check('recomb','Recombobulator','Raise item rarity by one tier.');
- if(weapon(i)||armor(i))html+=check('hpb','Hot Potato Books','10 books · the standard stat boost.')+check('fuming','Fuming Potato Books','5 books · a further stat boost.');
- if(weapon(i))html+=check('war','The Art of War','Apply once for extra strength.');html+='</div>';
- const rs=availableReforges(catalog,i);
- if(rs.length)html+=`<div class="upgrade-group"><h3>Reforge</h3><label><span class="sr-only">Reforge stone</span><select id="reforge-select"><option value="">None</option>${rs.map(r=>`<option value="${r.tag}" ${u.reforge===r.tag?'selected':''}>${esc(r.name)} · ${esc(r.stone)}</option>`).join('')}</select></label></div>`;
+ const i=item(),u=state.upgrades,check=(k,t)=>'<label class="check-row"><input type="checkbox" data-upgrade="'+k+'" '+(u[k]?'checked':'')+'><span>'+t+'</span></label>';
+ let h='<section class="upgrade-group"><h2>Books &amp; item upgrades</h2>'+check('recomb','Recombobulator')+(weapon(i)||armor(i)?check('hpb','10 Hot Potato Books')+check('fuming','5 Fuming Potato Books'):'')+(weapon(i)?check('war','Art of War'):'')+'</section>';
+ const rs=availableReforges(catalog,i);if(rs.length)h+='<section class="upgrade-group"><h2>Reforge</h2>'+choose('reforge','Reforge',[{value:'',label:'None'},...rs.map(r=>({value:r.tag,label:r.name+' · '+r.stone}))],u.reforge||'',true)+'</section>';
  const max=i.dungeon_item||i.dungeon_item_conversion_cost?Math.min(10,(i.upgrade_costs?.length||0)+5):i.upgrade_costs?.length||0;
- if(max)html+=`<div class="upgrade-group"><h3>Stars</h3><label><span class="sr-only">Number of stars</span><select id="stars-select">${Array.from({length:max+1},(_,n)=>`<option value="${n}" ${u.stars===n?'selected':''}>${n?`${n} stars${n>5&&(i.dungeon_item||i.dungeon_item_conversion_cost)?' · includes master stars':''}`:'No stars'}</option>`).join('')}</select></label><p class="panel-note">Essence, conversion costs, and master stars are added automatically.</p></div>`;
- if(i.gemstone_slots?.length)html+='<div class="upgrade-group"><h3>Gemstones</h3>'+i.gemstone_slots.map((slot,n)=>{
-  const types=gemTypes(slot.slot_type);if(!types.length)return `<p class="panel-note">Slot ${n+1}: ${esc(slot.slot_type)} needs in-game confirmation.</p>`;
-  const parts=state.gems[n]?.split('_')||[];
-  return `<div class="gem-row"><label>Slot ${n+1} · ${esc(slot.slot_type.toLowerCase())}</label><div class="gem-controls"><select data-gem-type="${n}" aria-label="Gem type for slot ${n+1}"><option value="">Empty</option>${types.map(t=>`<option value="${t}" ${parts[1]===t?'selected':''}>${t[0]+t.slice(1).toLowerCase()}</option>`).join('')}</select><select data-gem-grade="${n}" aria-label="Gem quality for slot ${n+1}">${['ROUGH','FLAWED','FINE','FLAWLESS','PERFECT'].map(g=>`<option value="${g}" ${(parts[0]||'PERFECT')===g?'selected':''}>${g[0]+g.slice(1).toLowerCase()}</option>`).join('')}</select></div></div>`;
- }).join('')+'<p class="panel-note">The materials to unlock each selected slot are included.</p></div>';
- $('panel-upgrades').innerHTML=html;
+ if(max)h+='<section class="upgrade-group"><h2>Stars</h2>'+choose('stars','Star level',Array.from({length:max+1},(_,n)=>({value:n,label:n?n+' star'+(n===1?'':'s'):'Off'})),u.stars,false)+'<details class="help-details"><summary>Star costs</summary><p>Essence, conversion costs, and master stars are included.</p></details></section>';
+ if(i.gemstone_slots?.length)h+='<section class="upgrade-group"><h2>Gemstones</h2>'+i.gemstone_slots.map((s,n)=>{const types=gemTypes(s.slot_type),parts=state.gems[n]?.split('_')||[];if(!types.length)return '<p class="helper">Slot '+(n+1)+' ('+esc(s.slot_type)+') needs in-game confirmation.</p>';return '<div class="gem-line"><h3>Slot '+(n+1)+' · '+esc(s.slot_type.toLowerCase())+'</h3>'+choose('gemtype-'+n,'Gem type',[{value:'',label:'Empty'},...types.map(t=>({value:t,label:t[0]+t.slice(1).toLowerCase(),icon:icons['ROUGH_'+t+'_GEM']?.texture?RAW+icons['ROUGH_'+t+'_GEM'].texture:null}))],parts[1]||'',true)+choose('gemgrade-'+n,'Quality',['ROUGH','FLAWED','FINE','FLAWLESS','PERFECT'].map(g=>({value:g,label:g[0]+g.slice(1).toLowerCase()})),parts[0]||'PERFECT',false)+'</div>'}).join('')+'<details class="help-details"><summary>Gemstone slots</summary><p>Opening a locked slot adds its known unlock materials.</p></details></section>';
+ $('panel-upgrades').innerHTML=h;
 }
-function art(category){
- let path=category==='BOW'?'<path fill="#a58ae8" d="M19 2h3v3h3v5h3v12h-3v5h-3v3h-3v-5h3V7h-3z"/><path fill="#b89a62" d="M13 4h3v24h-3zm-7 11h20v3H6z"/>':armor(item())?'<path fill="#a58ae8" d="M9 5h5v4h4V5h5l6 5v9h-6v10H9V19H3v-9z"/><path fill="#68528d" d="M9 12h3v14H9zm12 0h3v14h-3z"/>':'<path fill="#d8d6dd" d="M25 2h5v5L13 24l-5-5z"/><path fill="#a58ae8" d="M25 7h3L12 23l-2-2z"/><path fill="#73538e" d="M6 16h3v3h3v3h3v3h-3v-3H9v-3H6z"/><path fill="#b89a62" d="M5 23h4v4H5zm-3 4h4v4H2z"/>';
- return `<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">${path}</svg>`;
-}
+function renderHeader(){const i=item();$('header-name').textContent=i.name;$('header-icon').src=iconPath(i.id);$('header-icon').onerror=function(){this.onerror=null;this.src='/missing.svg';this.classList.add('missing-icon')};$('header-rarity').textContent=i.tier+' · '+i.category.replaceAll('_',' ').toLowerCase();document.title=i.name+' · Hex Online';}
 function renderPreview(){
- const i=item(),u=state.upgrades;const r=catalog.reforges.find(r=>r.tag===u.reforge);
- $('item-art').innerHTML=art(i.category);$('preview-name').textContent=(r?r.name+' ':'')+i.name;
- const tiers=['COMMON','UNCOMMON','RARE','EPIC','LEGENDARY','MYTHIC','DIVINE'];const tier=tiers[Math.min(tiers.length-1,tiers.indexOf(i.tier)+(u.recomb?1:0))]||i.tier;
- $('preview-type').textContent=tier+' '+i.category.replaceAll('_',' ');$('preview-stars').innerHTML=(i.dungeon_item||i.dungeon_item_conversion_cost)?'★'.repeat(Math.min(5,u.stars))+(u.stars>5?`<span class="master-stars">${'★'.repeat(u.stars-5)}</span>`:''):'★'.repeat(Math.min(10,u.stars))+(u.stars>10?' '+u.stars:'');
- $('preview-enchants').className='preview-enchants';const es=Object.entries(state.enchants).map(([id,lv])=>({...catalog.enchants.find(e=>e.id===id),level:lv})).sort((a,b)=>Number(b.ultimate)-Number(a.ultimate)||a.name.localeCompare(b.name));
- $('preview-enchants').innerHTML=es.length?es.map(e=>`<button class="${e.ultimate?'ultimate':''}" data-remove="${esc(e.id)}" title="Remove ${esc(e.name)}">${esc(e.name)} ${roman(e.level)}</button>`).join(''):'<span class="empty">Your enchantments will appear here.</span>';
- $('preview-upgrades').className='preview-upgrades';const chips=[];if(u.recomb)chips.push('Recombobulated');if(u.hpb)chips.push('10 Hot Potato');if(u.fuming)chips.push('5 Fuming');if(u.war)chips.push('Art of War');for(const tag of Object.values(state.gems))if(tag)chips.push(name(tag));
- $('preview-upgrades').innerHTML=chips.map(t=>`<span class="upgrade-chip">${esc(t)}</span>`).join('');$('preview-upgrades').hidden=!chips.length;
- $('requirements').textContent=(i.requirements||[]).map(r=>r.type==='DUNGEON_TIER'?`Requires ${r.dungeon_type==='MASTER_CATACOMBS'?'Master Catacombs':'Catacombs'} floor ${r.tier} completion.`:r.type==='SKILL'?`Requires ${r.skill} ${r.level}.`:r.type==='SLAYER'?`Requires ${r.slayer_boss_type} Slayer ${r.level}.`:'Check item use requirements in game.').join(' ');
- $('enchant-count').textContent=es.length?es.length+' selected':'';
+ const i=item();$('own-item').checked=!state.buyBase;
+ const ench=Object.entries(state.enchants).map(([id,lv])=>({e:catalog.enchants.find(x=>x.id===id),lv})).filter(x=>x.e);
+ const rows=ench.map(({e,lv})=>'<div class="build-entry"><span>'+esc(e.name)+' '+lv+'</span><button type="button" data-remove-enchant="'+esc(e.id)+'" aria-label="Remove '+esc(e.name)+'">×</button></div>');
+ const u=state.upgrades,up=[];if(u.recomb)up.push(['Recombobulator',()=>{state.upgrades.recomb=false}]);if(u.hpb)up.push(['10 Hot Potato Books',()=>{state.upgrades.hpb=false}]);if(u.fuming)up.push(['5 Fuming Potato Books',()=>{state.upgrades.fuming=false}]);if(u.war)up.push(['Art of War',()=>{state.upgrades.war=false}]);if(u.stars)up.push([u.stars+' stars',()=>{state.upgrades.stars=0}]);if(u.reforge){const r=catalog.reforges.find(x=>x.tag===u.reforge);if(r)up.push([r.name,()=>{state.upgrades.reforge='';delete state.reforgeFee}])}for(const [n,tag]of Object.entries(state.gems))if(tag)up.push([name(tag),()=>delete state.gems[n]]);
+ rows.push(...up.map(([t],n)=>'<div class="build-entry"><span>'+esc(t)+'</span><button type="button" data-remove-upgrade="'+n+'" aria-label="Remove '+esc(t)+'">×</button></div>'));
+ $('selected-build').innerHTML=rows.join('')||'<p class="empty-build">Choose an enchant or upgrade.</p>';$('enchant-count').textContent=ench.length?ench.length+' enchants':'';
 }
-function planned(){return buildPlan(catalog,item(),state);}
-function estimate(){return resolvePlan(planned(),snapshots,state);}
+function planned(){return buildPlan(catalog,item(),state)}
+function estimate(){return resolvePlan(planned(),snapshots,state)}
+function costOf(lines){return lines.reduce((sum,m)=>sum+(m.cost??0),0)}
+function renderMaterialRows(result){
+ return result.materials.map(m=>'<div class="material-row"><div class="material-description">'+(icons[m.tag]?.texture&&!icons[m.tag]?.animation?iconMarkup(m.tag,'material-icon'):'')+'<span>'+esc(name(m.tag))+'</span><small>'+m.quantity+' × '+esc(m.method||'Waiting for quote')+(m.status==='stale'?' · stale':'')+(m.saving!=null?' · Order saves '+m.saving.toFixed(1)+'%':'')+(m.time?' · '+new Date(m.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+'</small></div><strong title="'+(m.cost!=null?esc(coin(m.cost)):'')+'">'+(m.cost!=null?compact(m.cost):m.status==='pending'?'Loading…':'Unavailable')+'</strong></div>');
+}
+function renderEnchantPrices(){for(const e of catalog.enchants){const el=$('enchant-price-'+e.id),lv=state.enchants[e.id];if(!el||!lv)continue;const p=buildPlan(catalog,item(),{...state,buyBase:false,enchants:{[e.id]:lv},upgrades:{},gems:{}})[0],r=resolvePlan([p],snapshots,state).groups[0];el.textContent='Selected level · '+(p.options?.every(o=>!o.length)?(p.xp?p.xp+' XP levels':'No material cost'):r?.complete?coin(r.cost):r?.lines.some(x=>x.status==='pending')?'Loading price…':'Price unavailable')}}
 function renderPrices(){
- const result=estimate();const progress=result.materials.filter(m=>m.status!=='pending').length;
- $('material-count').textContent='· '+result.materials.length+' materials';
- $('price-total').textContent=result.complete?(result.stale?'Stale estimate · ':'Estimated cost · ')+coins(result.total):result.total>0?'Priced so far · '+coins(result.total):result.pending?'Checking prices…':'Price unavailable';
- $('price-status').textContent=result.pending?`Checking Coflnet · ${progress}/${result.materials.length} materials. First quotes may take a moment.`:result.complete?(result.stale?'Some snapshots are older than 15 minutes. Refresh before buying.':`Uses your ${state.mode==='smart'?state.threshold+'% buy-order rule':state.mode==='instant'?'instant-buy preference':'buy-order preference'}.`):'Some prices are missing. The amount shown is incomplete.';
- const rows=result.materials.map(m=>`<div class="material-row"><div><a href="${esc(m.link||'https://sky.coflnet.com/item/'+m.tag)}" target="_blank" rel="noreferrer">${esc(name(m.tag))} ↗</a><small>${m.quantity} × ${esc(m.method||'Waiting for quote')}${m.status==='stale'?' · stale':''}</small></div><div class="material-price">${m.cost!=null?coins(m.cost):m.status==='pending'?'…':'Unavailable'}${m.time?`<small>${esc(new Date(m.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))}</small>`:''}</div></div>`);
- if(result.fees)rows.push(`<div class="material-row"><div>Application & unlock fees<small>Known fixed coin costs</small></div><div>${coins(result.fees)}</div></div>`);
- const free=result.groups.filter(g=>g.complete&&!g.lines.length);if(free.length)rows.push(...free.map(g=>`<div class="material-row"><div>${esc(g.name)}<small>${esc(g.note)}</small></div><div>XP only</div></div>`));
- for(const g of result.groups.filter(g=>!g.options.length))rows.push(`<div class="material-row"><div>${esc(g.name)}<small>${esc(g.note)}</small></div><div>Untracked</div></div>`);
- $('shopping-list').innerHTML=rows.join('')||'<p class="panel-note">No purchases selected.</p>';
+ renderEnchantPrices();const r=estimate(),itemLine=r.materials.filter(m=>m.tag===state.item),upgrades=r.materials.filter(m=>m.tag!==state.item),priced=costOf(r.materials)+r.fees;
+ const pendingRows=r.materials.some(m=>m.status==='pending'),missingCount=r.materials.filter(m=>m.status==='missing').length+r.groups.filter(g=>!g.complete&&!g.alternativesPending&&!g.lines.some(l=>l.status==='pending')).length;
+ const total=r.pending&&!missingCount?'Loading…':missingCount&&!priced?'—':compact(priced);$('total-label').textContent=r.complete?'Estimated total':pendingRows&&!missingCount?'Loading estimate':missingCount?'Subtotal · '+missingCount+' price'+(missingCount===1?'':'s')+' missing':r.pending?'Loading estimate':'Estimated total';
+ $('price-total').textContent=total;$('price-total').title=coin(priced);$('price-total').setAttribute('aria-label','Exact amount '+coin(priced));$('price-status').textContent=r.pending?'Loading selected prices…':r.complete?(r.stale?'Some quotes are stale. Refresh before buying.':''):r.missing?'Unavailable prices are excluded from this subtotal.':'';
+ $('mobile-label').textContent=$('total-label').textContent;$('mobile-total').textContent=total;$('mobile-total').title=coin(priced);$('mobile-total').setAttribute('aria-label','Exact amount '+coin(priced));
+ $('base-cost').title=itemLine[0]?.cost!=null?coin(itemLine[0].cost):'';$('base-cost').textContent=itemLine.length&&itemLine[0].cost!=null?compact(itemLine[0].cost):state.buyBase?(itemLine[0]?.status==='pending'?'Loading…':'Unavailable'):'Owned';$('item-cost').textContent=$('base-cost').textContent;$('item-cost').title=$('base-cost').title;
+ const upgradeNum=costOf(upgrades)+r.fees;$('upgrade-cost').textContent=upgrades.some(m=>m.status==='pending')?'Loading…':upgrades.some(m=>m.status==='missing')?'Unavailable':compact(upgradeNum);
+ let rows=renderMaterialRows(r);if(r.fees)rows+='<div class="material-row"><span>Known application &amp; unlock fees</span><strong title="'+esc(coin(r.fees))+'">'+compact(r.fees)+'</strong></div>';for(const g of r.groups.filter(g=>!g.options.length))rows+='<div class="material-row"><span>'+esc(g.name)+'<small>'+esc(g.note||'No tracked recipe')+'</small></span><strong>Untracked</strong></div>';$('shopping-list').innerHTML=rows||'<p class="helper">No materials selected.</p>';$('dialog-materials').innerHTML=rows||'<p class="helper">No materials selected.</p>';$('dialog-total').textContent=total;$('dialog-total').title=coin(priced);$('dialog-total-label').textContent=$('total-label').textContent;
  if($('settings').open)renderManual();
 }
 async function fetchPrices(){
  if(fetching)return;fetching=true;
- try{
-  // Look up only the current plan. Alternatives are needed to compare combining books with direct purchases.
-  while(true){
-   const tags=[...new Set(planned().flatMap(g=>g.options.flatMap(o=>o.map(l=>l.tag))))].filter(t=>!snapshots[t]&&!state.overrides[t]);if(!tags.length)break;
-   const batch=tags.slice(0,8);const response=await fetch('/api/prices',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({tags:batch})});
-   if(!response.ok)throw new Error('Price service unavailable. Use Settings to enter known prices.');
-   const data=await response.json();for(const tag of batch)snapshots[tag]=data[tag]||{error:'No quote returned'};renderPrices();
-  }
- }catch(e){const tags=[...new Set(planned().flatMap(g=>g.options.flatMap(o=>o.map(l=>l.tag))))];for(const t of tags)if(!snapshots[t])snapshots[t]={error:e.message};renderPrices();$('price-status').textContent=e.message;}
- finally{fetching=false;}
+ try{while(true){const tags=[...new Set(planned().flatMap(g=>g.options.flatMap(o=>o.map(l=>l.tag))))].filter(t=>!snapshots[t]&&!state.overrides[t]);if(!tags.length)break;
+ const batch=tags.slice(0,8),res=await fetch('/api/prices',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({tags:batch})});if(!res.ok)throw Error('Price service unavailable');const data=await res.json();for(const t of batch)snapshots[t]=data[t]||{error:'No quote returned'};renderPrices();}
+ }catch(e){for(const g of planned())for(const o of g.options)for(const l of o)if(!snapshots[l.tag])snapshots[l.tag]={error:e.message};renderPrices();$('price-status').textContent=e.message}
+ finally{fetching=false}
 }
-function changeItem(id){if(!catalog.items.some(i=>i.id===id))return;const old=state;state=defaultState();state.item=id;state.threshold=old.threshold;state.mode=old.mode;state.buyBase=old.buyBase;state.overrides=old.overrides;$('item-search').value=item().name;$('item-results').hidden=true;$('item-search').setAttribute('aria-expanded','false');renderEnchants();renderUpgrades();update();}
-function searchItems(){
- const q=$('item-search').value.trim().toLowerCase();const results=catalog.items.filter(i=>i.name.toLowerCase().includes(q)).sort((a,b)=>Number(b.name.toLowerCase().startsWith(q))-Number(a.name.toLowerCase().startsWith(q))).slice(0,35);
- $('item-results').hidden=false;$('item-search').setAttribute('aria-expanded','true');$('item-results').innerHTML=results.length?results.map(i=>`<button role="option" aria-selected="${i.id===state.item}" data-item="${esc(i.id)}"><span>${esc(i.name)}</span><small>${esc(i.category.replaceAll('_',' '))}</small></button>`).join(''):'<p class="empty-list">No equipment found.</p>';
+function renderManual(){const tags=[...new Set(planned().flatMap(g=>g.options.flatMap(o=>o.map(l=>l.tag))))];$('manual-prices').innerHTML=tags.map(t=>'<label class="manual-row">'+esc(name(t))+'<input type="number" min="0" step="1" data-manual="'+esc(t)+'" value="'+(state.overrides[t]||'')+'" placeholder="Live price"></label>').join('')||'<p class="helper">Select an upgrade to edit its price.</p>'}
+function openSettings(){$('buy-mode-choice').innerHTML=choose('mode','Buying preference',[{value:'smart',label:'Instant buy unless order saves enough'},{value:'instant',label:'Always instant buy'},{value:'order',label:'Always buy order'}],state.mode,false);$('threshold').value=state.threshold;$('threshold-value').textContent=state.threshold+'%';$('reforge-fee').value=state.reforgeFee??'';renderManual();$('settings').showModal()}
+function searchHome(){
+ const input=$('home-search'),q=input.value.trim().toLowerCase(),box=$('home-results');if(!q){box.hidden=true;input.setAttribute('aria-expanded','false');return}
+ const hits=catalog.items.filter(x=>x.name.toLowerCase().includes(q)||x.id.toLowerCase().includes(q)).sort((a,b)=>Number(b.name.toLowerCase().startsWith(q))-Number(a.name.toLowerCase().startsWith(q))).slice(0,12);
+ box.innerHTML=hits.length?hits.map((i,n)=>'<button type="button" role="option" aria-selected="'+(!n)+'" data-item="'+esc(i.id)+'">'+iconMarkup(i.id,'result-icon')+'<span>'+esc(i.name)+'</span></button>').join(''):'<p class="empty-list">No items found.</p>';box.hidden=false;input.setAttribute('aria-expanded','true');
 }
-function renderManual(){const tags=[...new Set(planned().flatMap(g=>g.options.flatMap(o=>o.map(l=>l.tag))))];$('manual-prices').innerHTML=tags.map(t=>`<label><span>${esc(name(t))}</span><input type="number" min="0" step="1" data-manual="${esc(t)}" value="${state.overrides[t]||''}" placeholder="Live price" aria-label="Manual unit price for ${esc(name(t))}"></label>`).join('');}
-function openSettings(){
- $('buy-base').checked=state.buyBase;$('buy-mode').value=state.mode;$('threshold').value=state.threshold;$('threshold-value').textContent=state.threshold+'%';$('reforge-fee').value=state.reforgeFee??'';renderManual();$('settings').showModal();
-}
-function initEvents(){
- $('item-search').addEventListener('input',searchItems);$('item-search').addEventListener('focus',searchItems);
- $('item-search').addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();$('item-results').querySelector('button')?.focus();}if(e.key==='Escape'){$('item-results').hidden=true;$('item-search').setAttribute('aria-expanded','false');}if(e.key==='Enter'){$('item-results').querySelector('button')?.click();}});
- $('item-results').addEventListener('click',e=>{const id=e.target.closest('[data-item]')?.dataset.item;if(id)changeItem(id);});
- $('item-results').addEventListener('keydown',e=>{const b=e.target.closest('button');if(e.key==='ArrowDown'){e.preventDefault();b?.nextElementSibling?.focus();}if(e.key==='ArrowUp'){e.preventDefault();(b?.previousElementSibling||$('item-search')).focus();}if(e.key==='Escape'){$('item-results').hidden=true;$('item-search').focus();}});
- document.addEventListener('click',e=>{if(!e.target.closest('.item-picker')){$('item-results').hidden=true;$('item-search').setAttribute('aria-expanded','false');}});
- for(const b of document.querySelectorAll('[data-tab]'))b.addEventListener('click',()=>{currentTab=b.dataset.tab;for(const x of document.querySelectorAll('[data-tab]')){x.classList.toggle('active',x===b);x.setAttribute('aria-selected',String(x===b));}for(const t of ['enchants','ultimate','upgrades'])$('panel-'+t).hidden=t!==currentTab;});
- document.querySelector('.tabs').addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const tabs=[...document.querySelectorAll('[data-tab]')],at=tabs.indexOf(document.activeElement);const n=e.key==='Home'?0:e.key==='End'?2:(at+(e.key==='ArrowRight'?1:2))%3;tabs[n].click();tabs[n].focus();}});
- $('enchant-search').addEventListener('input',renderEnchants);
- for(const list of [$('enchants-list'),$('ultimate-list')])list.addEventListener('change',e=>{const id=e.target.dataset.enchant;if(!id)return;const old=Object.keys(state.enchants);state.enchants=selectEnchant(state.enchants,id,Number(e.target.value),catalog);const removed=old.filter(k=>k!==id&&!state.enchants[k]);if(removed.length)toast('Replaced '+removed.map(k=>catalog.enchants.find(e=>e.id===k).name).join(', '));renderEnchants();update();});
- $('preview-enchants').addEventListener('click',e=>{const id=e.target.closest('[data-remove]')?.dataset.remove;if(id){delete state.enchants[id];renderEnchants();update();}});
- $('panel-upgrades').addEventListener('change',e=>{
-  const el=e.target;if(el.dataset.upgrade)state.upgrades[el.dataset.upgrade]=el.checked;
-  if(el.id==='reforge-select'){state.upgrades.reforge=el.value;delete state.reforgeFee;}
-  if(el.id==='stars-select')state.upgrades.stars=Number(el.value);
-  if(el.dataset.gemType!==undefined||el.dataset.gemGrade!==undefined){const n=el.dataset.gemType??el.dataset.gemGrade;const type=document.querySelector(`[data-gem-type="${n}"]`).value,grade=document.querySelector(`[data-gem-grade="${n}"]`).value;if(type)state.gems[n]=grade+'_'+type+'_GEM';else delete state.gems[n];}
-  update();
+function setTab(tab){currentTab=tab;for(const b of document.querySelectorAll('[data-tab]')){const on=b.dataset.tab===tab;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));$('panel-'+b.dataset.tab).hidden=!on}}
+function init(){
+ const home=document.body.classList.contains('home-page');if(home){try{if(location.hash.startsWith('#b=')){const shared=JSON.parse(atob(location.hash.slice(3)));if(catalog.items.some(i=>i.id===shared.item)){location.replace(itemURL(shared.item)+location.hash);return}}}catch{}$('home-search').addEventListener('input',searchHome);$('home-search-form').addEventListener('submit',e=>{e.preventDefault();document.querySelector('#home-results [data-item]')?.click()});$('home-results').addEventListener('click',e=>{const b=e.target.closest('[data-item]');if(b)location.href=itemURL(b.dataset.item)});$('home-search').addEventListener('keydown',e=>{const b=[...$('home-results').querySelectorAll('[data-item]')];if(e.key==='ArrowDown'&&b.length){e.preventDefault();b[0].focus()}else if(e.key==='Escape')$('home-results').hidden=true});$('home-results').addEventListener('keydown',e=>{const b=e.target.closest('[data-item]');if(e.key==='ArrowDown'){e.preventDefault();(b?.nextElementSibling||$('home-results').querySelector('[data-item]'))?.focus()}if(e.key==='ArrowUp'){e.preventDefault();(b?.previousElementSibling||$('home-search')).focus()}if(e.key==='Enter'){e.preventDefault();b?.click()}if(e.key==='Escape'){$('home-results').hidden=true;$('home-search').focus()}});return}
+ $('change-item').href='/';$('enchant-search').addEventListener('input',renderEnchants);for(const b of document.querySelectorAll('[data-tab]'))b.addEventListener('click',()=>setTab(b.dataset.tab));
+ document.querySelector('.tabs').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();const t=[...document.querySelectorAll('[data-tab]')],n=t.indexOf(document.activeElement),next=(n+(e.key==='ArrowRight'?1:1))%2;t[next].focus();t[next].click()});
+
+ document.addEventListener('click',e=>{
+  const open=e.target.closest('[data-open-choice]');if(open){const id=open.dataset.openChoice,p=document.querySelector('[data-choice-pop="'+CSS.escape(id)+'"]'),shown=!p.hidden;document.querySelectorAll('.choice-popover,.level-popover').forEach(x=>x.hidden=true);document.querySelectorAll('[aria-expanded=true]').forEach(x=>x.setAttribute('aria-expanded','false'));p.hidden=shown;open.setAttribute('aria-expanded',String(!shown));if(!shown)p.querySelector('input')?.focus();return}
+  const level=e.target.closest('[data-level-open]');if(level){const id=level.dataset.levelOpen,p=document.querySelector('[data-level-pop="'+CSS.escape(id)+'"]'),shown=!p.hidden;document.querySelectorAll('.choice-popover,.level-popover').forEach(x=>x.hidden=true);document.querySelectorAll('[aria-expanded=true]').forEach(x=>x.setAttribute('aria-expanded','false'));p.hidden=shown;level.setAttribute('aria-expanded',String(!shown));if(!shown)p.querySelector('button')?.focus();return}
+  const lv=e.target.closest('[data-level-set]');if(lv){const id=lv.dataset.levelSet,old={...state.enchants},before=Object.keys(old);state.enchants=selectEnchant(state.enchants,id,Number(lv.dataset.value),catalog);const removed=before.filter(k=>k!==id&&!state.enchants[k]);undoState=removed.length?old:null;document.querySelectorAll('.level-popover').forEach(x=>x.hidden=true);renderEnchants();document.querySelector('[data-level-open="'+CSS.escape(id)+'"]')?.focus();update();if(removed.length)toast(catalog.enchants.find(x=>x.id===removed[0])?.name+' replaced',true);return}
+  const cv=e.target.closest('[data-choice-value]');if(cv){applyChoice(cv.dataset.choiceValue,cv.dataset.value);return}
+  const undo=e.target.closest('[data-undo]');if(undo&&undoState){state.enchants=undoState;undoState=null;renderEnchants();update();$('toast').hidden=true;return}
+  const re=e.target.closest('[data-remove-enchant]');if(re){delete state.enchants[re.dataset.removeEnchant];renderEnchants();update();return}
+  const rem=e.target.closest('[data-remove-upgrade]');if(rem){const list=[...$('selected-build').querySelectorAll('[data-remove-upgrade]')],idx=list.indexOf(rem),up=[];const u=state.upgrades;if(u.recomb)up.push(()=>u.recomb=false);if(u.hpb)up.push(()=>u.hpb=false);if(u.fuming)up.push(()=>u.fuming=false);if(u.war)up.push(()=>u.war=false);if(u.stars)up.push(()=>u.stars=0);if(u.reforge)up.push(()=>{u.reforge='';delete state.reforgeFee});for(const n in state.gems)if(state.gems[n])up.push(()=>delete state.gems[n]);up[idx]?.();renderUpgrades();update();return}
+  if(!e.target.closest('.choice,.level-wrap')){document.querySelectorAll('.choice-popover,.level-popover').forEach(x=>x.hidden=true);document.querySelectorAll('[aria-expanded=true]').forEach(x=>x.setAttribute('aria-expanded','false'))}
  });
- $('preset').addEventListener('click',()=>{const old=state;state=normalize({...claymorePreset(),threshold:old.threshold,mode:old.mode});$('item-search').value=item().name;renderEnchants();renderUpgrades();$('shopping').open=true;update();toast('Your Claymore build is ready to review.');});
- $('reset').addEventListener('click',()=>{const id=state.item;changeItem(id);toast('Upgrades cleared.');});
- $('theme').addEventListener('click',()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;storage.set('hex-theme',t);});
+ $('panel-enchants').addEventListener('keydown',e=>{const pop=e.target.closest('.level-popover');if(e.key==='Escape'&&pop){pop.hidden=true;pop.parentElement.querySelector('[data-level-open]')?.focus()}if(['ArrowLeft','ArrowRight'].includes(e.key)&&pop){const bs=[...pop.querySelectorAll('button')],n=bs.indexOf(document.activeElement);bs[(n+(e.key==='ArrowRight'?1:bs.length-1))%bs.length]?.focus()}});
+ document.addEventListener('input',e=>{const id=e.target.dataset.choiceFilter;if(id){const q=e.target.value.toLowerCase();document.querySelectorAll('[data-choice-value="'+CSS.escape(id)+'"]').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q))}});
+ $('panel-upgrades').addEventListener('change',e=>{if(e.target.dataset.upgrade){state.upgrades[e.target.dataset.upgrade]=e.target.checked;update()}});
+ document.addEventListener('click',e=>{const help=e.target.closest('.help-details summary');if(help&&e.detail===0)return});
+ $('own-item').addEventListener('change',e=>{state.buyBase=!e.target.checked;update()});
+ $('theme').addEventListener('click',()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;storage.set('hex-theme',t)});
  $('settings-button').addEventListener('click',openSettings);$('about').addEventListener('click',()=>$('about-dialog').showModal());
- $('buy-base').addEventListener('change',e=>{state.buyBase=e.target.checked;update();});$('buy-mode').addEventListener('change',e=>{state.mode=e.target.value;update();});
- $('threshold').addEventListener('input',e=>{state.threshold=Number(e.target.value);$('threshold-value').textContent=state.threshold+'%';update();});
- $('reforge-fee').addEventListener('change',e=>{if(e.target.value==='')delete state.reforgeFee;else state.reforgeFee=Math.max(0,Number(e.target.value)||0);update();});
- $('manual-prices').addEventListener('change',e=>{const tag=e.target.dataset.manual;if(!tag)return;const n=Number(e.target.value);if(n>0&&Number.isFinite(n))state.overrides[tag]=n;else delete state.overrides[tag];update();});
- $('refresh').addEventListener('click',()=>{if(fetching){toast('Quotes are still loading.');return;}snapshots={};renderPrices();fetchPrices();});
- $('shopping').addEventListener('toggle',()=>{if($('shopping').open)fetchPrices();});
- $('share').addEventListener('click',async()=>{const shared={...state,overrides:{}};const url=new URL(location.href);url.hash='b='+btoa(JSON.stringify(shared));await copy(url.href,'Build link copied.');});
- $('copy-list').addEventListener('click',async()=>{const result=estimate();const text=[item().name+' — Hex Online',...result.materials.map(m=>`${m.quantity} × ${name(m.tag)}${m.cost!=null?' — '+coins(m.cost)+' ('+m.method+')':' — price unavailable'}`),...result.groups.filter(g=>!g.lines.length).map(g=>g.name+' — '+g.note),...(result.fees?['Fixed fees — '+coins(result.fees)]:[]),`${result.complete?'Estimated total':'Incomplete subtotal'}: ${coins(result.total)}`].join('\n');await copy(text,'Materials copied.');});
- for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
+ $('threshold').addEventListener('input',e=>{state.threshold=Number(e.target.value);$('threshold-value').textContent=state.threshold+'%';update()});
+ $('reforge-fee').addEventListener('change',e=>{if(e.target.value==='')delete state.reforgeFee;else state.reforgeFee=Math.max(0,Number(e.target.value)||0);update()});
+ $('manual-prices').addEventListener('change',e=>{const t=e.target.dataset.manual;if(!t)return;const n=Number(e.target.value);if(n>0)state.overrides[t]=n;else delete state.overrides[t];update()});
+ $('refresh').addEventListener('click',()=>{snapshots={};renderPrices();fetchPrices()});$('materials-button').addEventListener('click',()=>$('materials-dialog').showModal());$('mobile-materials').addEventListener('click',()=>$('materials-dialog').showModal());
+ $('share').addEventListener('click',async()=>{const u=new URL(location.href),shared={...state,overrides:{}};u.hash='b='+btoa(JSON.stringify(shared));try{await navigator.clipboard.writeText(u.href);toast('Build link copied')}catch{toast('Could not access clipboard')}});
+ $('copy-list').addEventListener('click',async()=>{const r=estimate(),txt=[item().name,...r.materials.map(m=>m.quantity+' × '+name(m.tag)+' — '+(m.cost!=null?coin(m.cost):'price unavailable')),$('total-label').textContent+': '+coin(costOf(r.materials)+r.fees)].join('\n');try{await navigator.clipboard.writeText(txt);toast('Materials copied')}catch{toast('Could not access clipboard')}});
+ document.addEventListener('keydown',e=>{const pop=e.target.closest('.choice-popover,.level-popover');if(e.key==='Escape'&&pop){const trigger=pop.parentElement.querySelector('[aria-haspopup],[data-level-open]');pop.hidden=true;trigger?.setAttribute('aria-expanded','false');trigger?.focus()}if(['ArrowDown','ArrowUp'].includes(e.key)&&pop){const buttons=[...pop.querySelectorAll('button:not([hidden])')],at=buttons.indexOf(document.activeElement),step=e.key==='ArrowDown'?1:-1;if(buttons.length){buttons[(at+step+buttons.length)%buttons.length]?.focus();e.preventDefault()}}});
 }
-async function copy(text,message){try{await navigator.clipboard.writeText(text);toast(message);}catch{toast('Clipboard unavailable in this browser.');}}
+function applyChoice(id,value){
+ if(id==='mode')state.mode=value;else if(id==='reforge'){state.upgrades.reforge=value;delete state.reforgeFee}
+ else if(id==='stars')state.upgrades.stars=Number(value)
+ else {const m=/^(gemtype|gemgrade)-(\d+)$/.exec(id);if(m){const n=m[2],slot=item().gemstone_slots[n],parts=state.gems[n]?.split('_')||[],type=m[1]==='gemtype'?value:parts[1]||'',grade=m[1]==='gemgrade'?value:parts[0]||'PERFECT';if(type)state.gems[n]=grade+'_'+type+'_GEM';else delete state.gems[n]}}
+ document.querySelectorAll('.choice-popover').forEach(x=>x.hidden=true);document.querySelectorAll('[aria-expanded=true]').forEach(x=>x.setAttribute('aria-expanded','false'));renderUpgrades();document.querySelector('[data-open-choice="'+CSS.escape(id)+'"]')?.focus();update();
+}
 async function boot(){
- try {
-  const r=await fetch('/catalog.json');if(!r.ok)throw new Error('Catalog unavailable');catalog=await r.json();
-  let saved;try{saved=JSON.parse(storage.get('hex-build-v1'));}catch{}
-  try{if(location.hash.startsWith('#b=')&&location.hash.length<20000)saved=JSON.parse(atob(location.hash.slice(3)));}catch{toast('That build link could not be read.');}
-  state=normalize(saved);document.documentElement.dataset.theme=storage.get('hex-theme')||'dark';$('catalog-date').textContent=catalog.updated;$('item-search').value=item().name;renderEnchants();renderUpgrades();initEvents();update();
- }catch(e){$('preview-name').textContent='Could not load the catalog';$('preview-type').textContent='Please refresh to try again.';console.error(e);}
+ theme();try{
+ const responses=await Promise.all([fetch('/catalog.json'),fetch('/icon-map.json')]);if(!responses[0].ok)throw Error('Catalog unavailable');catalog=await responses[0].json();if(responses[1].ok)icons=(await responses[1].json()).items||{};
+ init();if(document.body.classList.contains('home-page'))return;
+ const requestedItem=new URLSearchParams(location.search).get('item');let saved=loadBuild(requestedItem);let shared=null;try{if(location.hash.startsWith('#b=')&&location.hash.length<20000)shared=JSON.parse(atob(location.hash.slice(3)))}catch{toast('This shared build could not be opened')}
+ const itemId=new URLSearchParams(location.search).get('item');if(itemId&&!catalog.items.some(i=>i.id===itemId)){location.replace('/');return}
+ state=normalize(shared||saved,itemId);updateURL();renderEnchants();renderUpgrades();update();
+ window.addEventListener('popstate',()=>{const id=new URLSearchParams(location.search).get('item');if(id&&catalog.items.some(i=>i.id===id)){state=normalize(loadBuild(id),id);renderEnchants();renderUpgrades();update()}});
+ window.addEventListener('hashchange',()=>{try{if(location.hash.startsWith('#b=')){state=normalize(JSON.parse(atob(location.hash.slice(3))),new URLSearchParams(location.search).get('item'));renderEnchants();renderUpgrades();update()}}catch{}});
+ }catch(e){console.error(e);if(document.body.classList.contains('hex-page'))$('header-name').textContent='Could not load item data'}
+}
+function render(){
+ renderHeader();renderEnchants();renderUpgrades();renderPreview();renderPrices()
 }
 boot();
