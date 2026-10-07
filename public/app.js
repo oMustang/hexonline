@@ -58,8 +58,9 @@ function renderPreview(){
 function planned(){return buildPlan(catalog,item(),state)}
 function estimate(){return resolvePlan(planned(),snapshots,state)}
 function costOf(lines){return lines.reduce((sum,m)=>sum+(m.cost??0),0)}
+function materialWiki(tag){const m=/^ENCHANTMENT_(.*)_\d+$/.exec(tag),e=m&&catalog.enchants.find(e=>e.id===m[1].toLowerCase());return e?wikiLink(e.name,e.wiki):wikiLink(tag.startsWith('ESSENCE_')?'Essence':name(tag))}
 function renderMaterialRows(result){
- return result.materials.map(m=>'<div class="material-row"><div class="material-description">'+(icons[m.tag]?.sprite?iconMarkup(m.tag,'material-icon'):'')+'<span>'+esc(name(m.tag))+' '+wikiLink(name(m.tag))+'</span><small title="'+esc(m.orderReason||'')+'">'+m.quantity+' × '+esc(m.method||'Waiting for quote')+(m.status==='stale'?' · stale':'')+'</small></div><strong title="'+(m.cost!=null?esc(coin(m.cost)):'')+'">'+(m.cost!=null?compact(m.cost):m.status==='pending'?'Loading…':'Unavailable')+'</strong></div>').join('');
+ return result.materials.map(m=>'<div class="material-row"><div class="material-description">'+(icons[m.tag]?.sprite?iconMarkup(m.tag,'material-icon'):'')+'<span>'+esc(name(m.tag))+' '+materialWiki(m.tag)+'</span><small title="'+esc(m.orderReason||'')+'">'+m.quantity+' × '+esc(m.method||'Waiting for quote')+(m.status==='stale'?' · stale':'')+'</small></div><strong title="'+(m.cost!=null?esc(coin(m.cost)):'')+'">'+(m.cost!=null?compact(m.cost):m.status==='pending'?'Loading…':'Unavailable')+'</strong></div>').join('');
 }
 function renderEnchantPrices(){for(const e of catalog.enchants){const el=$('enchant-price-'+e.id),lv=state.enchants[e.id];if(!el||!lv)continue;const p=buildPlan(catalog,item(),{...state,buyBase:false,enchants:{[e.id]:lv},upgrades:{},gems:{}})[0],r=resolvePlan([p],snapshots,state).groups[0];el.textContent='Selected level · '+(p.options?.every(o=>!o.length)?(p.xp?p.xp+' XP levels':'No material cost'):r?.complete?coin(r.cost):r?.lines.some(x=>x.status==='pending')?'Loading price…':'Price unavailable')}}
 function renderPrices(){
