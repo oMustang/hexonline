@@ -43,8 +43,8 @@ function renderUpgrades(){
  if(!$('panel-books').innerHTML)$('panel-books').innerHTML='<p class="empty-list">No compatible books</p>';
  let h=check('recomb','RECOMBOBULATOR_3000','Recombobulator');
  const max=i.dungeon_item||i.dungeon_item_conversion_cost?Math.min(10,(i.upgrade_costs?.length||0)+5):i.upgrade_costs?.length||0;
- if(max)h+='<div class="modifier-control">'+choose('stars','Stars',Array.from({length:max+1},(_,n)=>({value:n,label:n?String(n):'None'})),u.stars)+wikiLink('Dungeon Stars')+'</div>';
- if(i.gemstone_slots?.length)h+=i.gemstone_slots.map((slot,n)=>{const types=gemTypes(slot.slot_type),parts=state.gems[n]?.split('_')||[];if(!types.length)return '';return '<div class="gem-line"><span class="slot-label">Slot '+(n+1)+'</span>'+choose('gemtype-'+n,'Gemstone '+(n+1),[{value:'',label:'None'},...types.map(t=>({value:t,label:t[0]+t.slice(1).toLowerCase()}))],parts[1]||'')+choose('gemgrade-'+n,'Quality '+(n+1),['ROUGH','FLAWED','FINE','FLAWLESS','PERFECT'].map(g=>({value:g,label:g[0]+g.slice(1).toLowerCase()})),parts[0]||'PERFECT')+wikiLink(parts[1]?name(state.gems[n]):'Gemstone')+'</div>'}).join('');
+ if(max)h+='<div class="modifier-control">'+iconMarkup('FIFTH_MASTER_STAR')+choose('stars','Stars',Array.from({length:max+1},(_,n)=>({value:n,label:n?String(n):'None'})),u.stars)+wikiLink('Dungeon Stars')+'</div>';
+ if(i.gemstone_slots?.length)h+=i.gemstone_slots.map((slot,n)=>{const types=gemTypes(slot.slot_type),parts=state.gems[n]?.split('_')||[];if(!types.length)return '';return '<div class="gem-line">'+iconMarkup('PERFECT_SAPPHIRE_GEM')+'<span class="slot-label">Slot '+(n+1)+'</span>'+choose('gemtype-'+n,'Gemstone '+(n+1),[{value:'',label:'None'},...types.map(t=>({value:t,label:t[0]+t.slice(1).toLowerCase()}))],parts[1]||'')+choose('gemgrade-'+n,'Quality '+(n+1),['ROUGH','FLAWED','FINE','FLAWLESS','PERFECT'].map(g=>({value:g,label:g[0]+g.slice(1).toLowerCase()})),parts[0]||'PERFECT')+wikiLink(parts[1]?name(state.gems[n]):'Gemstone')+'</div>'}).join('');
  $('panel-modifiers').innerHTML=h;
  const rs=availableReforges(catalog,i);
  $('panel-reforges').innerHTML=rs.length?'<div class="reforge-row"><label for="reforge-none">None</label><input id="reforge-none" type="checkbox" name="reforge" value="" '+(!u.reforge?'checked':'')+'><span class="wiki-spacer" aria-hidden="true"></span></div>'+rs.map(r=>'<div class="reforge-row '+(u.reforge===r.tag?'selected':'')+'">'+iconMarkup(r.tag)+'<label for="reforge-'+esc(r.tag)+'" title="'+esc(r.stone)+'">'+esc(r.name)+'</label><input id="reforge-'+esc(r.tag)+'" type="checkbox" name="reforge" value="'+esc(r.tag)+'" '+(u.reforge===r.tag?'checked':'')+'>'+wikiLink(r.stone)+'</div>').join(''):'<p class="empty-list">No compatible reforges</p>';
@@ -159,7 +159,7 @@ function applyChoice(id,value){
 }
 async function boot(){
  theme();try{
- const responses=await Promise.all([fetch('/catalog.json'),fetch('/texture-atlas.json')]);if(!responses[0].ok)throw Error('Catalog unavailable');catalog=await responses[0].json();if(responses[1].ok)icons=(await responses[1].json()).items||{};
+ const responses=await Promise.all([fetch('/catalog.json'),fetch('/texture-atlas.json'),fetch('/head-atlas.json')]);if(!responses[0].ok)throw Error('Catalog unavailable');catalog=await responses[0].json();if(responses[2].ok)icons=(await responses[2].json()).items||{};if(responses[1].ok)icons={...icons,...(await responses[1].json()).items};
  init();if(document.body.classList.contains('home-page'))return;
  const requestedItem=new URLSearchParams(location.search).get('item');let saved=loadBuild(requestedItem);let shared=null;try{if(location.hash.startsWith('#b=')&&location.hash.length<20000)shared=JSON.parse(atob(location.hash.slice(3)))}catch{toast('This shared build could not be opened')}
  const itemId=new URLSearchParams(location.search).get('item');if(itemId&&!catalog.items.some(i=>i.id===itemId)){location.replace('/');return}

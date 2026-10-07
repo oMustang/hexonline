@@ -1,0 +1,29 @@
+"""Run with python3 -m unittest discover -s test -p '*_test.py'."""
+import base64, importlib.util, json, unittest
+from pathlib import Path
+from PIL import Image
+spec=importlib.util.spec_from_file_location('heads',Path(__file__).resolve().parents[1]/'scripts/build_head_atlas.py')
+heads=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(heads)
+
+class HeadRendererTests(unittest.TestCase):
+    def test_texture_url_validation(self):
+        def skin(url):
+            return {'value':base64.b64encode(json.dumps({'textures':{'SKIN':{'url':url}}}).encode()).decode()}
+        digest='a'*64
+        self.assertEqual(heads.texture_hash(skin('http://textures.minecraft.net/texture/'+digest)),digest)
+        unpadded=skin('http://textures.minecraft.net/texture/'+digest)
+        unpadded['value']=unpadded['value'].rstrip('=')
+        self.assertEqual(heads.texture_hash(unpadded),digest)
+        for url in ['https://example.com/texture/'+digest,'https://textures.minecraft.net/texture/../../foo','https://textures.minecraft.net/texture/'+digest+'?other=1']:
+            self.assertIsNone(heads.texture_hash(skin(url)))
+        self.assertIsNone(heads.texture_hash({'value':'invalid'}))
+
+    def test_front_hat_overlay_and_transparent_background(self):
+        skin=Image.new('RGBA',(64,64))
+        skin.paste((255,0,0,255),(8,8,16,16))
+        skin.paste((0,255,0,255),(40,8,48,16))
+        out=heads.render_head(skin)
+        self.assertEqual(out.getpixel((0,0)),(0,0,0,0))
+        self.assertEqual(out.getpixel((20,38)),(0,224,0,255))
+        self.assertRaises(ValueError,heads.render_head,Image.new('RGBA',(32,32)))
