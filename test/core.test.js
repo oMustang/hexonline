@@ -63,4 +63,7 @@ test('power scroll choice is exclusive and prices the selected scroll',()=>{
  const wand=catalog.items.find(i=>i.id==='WAND_OF_ATONEMENT'),s=defaultState();s.item=wand.id;s.buyBase=false;s.upgrades.unique={power_scroll:'JASPER_POWER_SCROLL'};
  const lines=buildPlan(catalog,wand,s).flatMap(x=>x.options[0]);assert.deepEqual(lines,[{tag:'JASPER_POWER_SCROLL',quantity:1}]);
 });
+test('Art of Peace and Book of Stats are assigned to the Books menu',()=>{
+ for(const id of ['art_of_peace','book_of_stats'])assert.equal(catalog.uniqueUpgrades.find(x=>x.id===id).menu,'books');
+});
 

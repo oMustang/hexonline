@@ -19,13 +19,17 @@ class HeadRendererTests(unittest.TestCase):
             self.assertIsNone(heads.texture_hash(skin(url)))
         self.assertIsNone(heads.texture_hash({'value':'invalid'}))
 
-    def test_front_hat_overlay_ignores_side_faces_and_keeps_transparency(self):
+    def test_gui_rotation_uses_side_and_back_uvs_instead_of_front(self):
         skin=Image.new('RGBA',(64,64))
         skin.paste((255,0,0,255),(8,8,16,16))
         skin.paste((0,255,0,255),(40,8,48,16))
         skin.paste((0,0,255,255),(0,8,8,16))
+        skin.paste((255,255,0,255),(24,8,32,16))
         out=heads.render_head(skin)
         self.assertEqual(out.getpixel((0,0)),(0,0,0,0))
-        self.assertEqual(out.getpixel((20,38)),(0,255,0,255))
-        self.assertNotIn((0,0,255,255),[out.getpixel((x,y)) for y in range(64) for x in range(64)])
+        pixels=[out.getpixel((x,y)) for y in range(64) for x in range(64)]
+        self.assertIn((0,0,224,255),pixels)
+        self.assertIn((178,178,0,255),pixels)
+        self.assertNotIn((255,0,0,255),pixels)
+        self.assertNotIn((0,255,0,255),pixels)
         self.assertRaises(ValueError,heads.render_head,Image.new('RGBA',(32,32)))
