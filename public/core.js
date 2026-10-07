@@ -2,6 +2,23 @@ export const roman = n => ['','I','II','III','IV','V','VI','VII','VIII','IX','X'
 export const weapon = i => ['SWORD','LONGSWORD','BOW','FISHING_WEAPON'].includes(i.category);
 export const armor = i => ['HELMET','CHESTPLATE','LEGGINGS','BOOTS'].includes(i.category);
 export function applicable(e,item) {if(e.itemIds)return e.itemIds.includes(item.id);return e.categories.includes(item.category) || (item.category==='FISHING_ROD' && (item.stats?.DAMAGE || 0)>0 && e.categories.includes('FISHING_WEAPON'));}
+const ENCHANT_PRIORITY={
+ SWORD:['sharpness','critical','first_strike','giant_killer','ender_slayer','execute','lethality','looting','luck','scavenger','experience','fire_aspect','venomous','vampirism','syphon','cleave','cubism','impaling','thunderlord','vicious','champion','divine_gift','ultimate_soul_eater','ultimate_swarm','ultimate_combo','ultimate_wise','ultimate_chimera','ultimate_one_for_all','ultimate_fatal_tempo','ultimate_inferno'],
+ BOW:['power','overload','infinite_quiver','snipe','piercing','aiming','chance','cubism','impaling','flame','punch','toxophilite','vicious','ultimate_soul_eater','ultimate_swarm','ultimate_reiterate','ultimate_rend','ultimate_fatal_tempo','ultimate_inferno'],
+ FISHING_ROD:['expertise','luck_of_the_sea','lure','angler','blessing','magnet','caster','frail','spiked_hook','piscary','ultimate_flash','ultimate_fatal_tempo','ultimate_inferno'],
+ PICKAXE:['efficiency','fortune','compact','pristine','experience','smelting_touch','silk_touch','paleontologist','lapidary','ultimate_flowstate'],
+ FARMING_TOOL:['cultivating','dedication','harvesting','replenish','delicate','efficiency','turbo_wheat','turbo_carrot','turbo_potato','turbo_pumpkin','turbo_melon','turbo_mushrooms','turbo_cane','turbo_coco','turbo_cactus','turbo_warts','ultimate_crop_fever'],
+ EQUIPMENT:['prosperity','green_thumb','cayenne','quantum','ultimate_the_one'],
+ HELMET:['protection','growth','rejuvenate','respiration','aqua_affinity','thorns','big_brain','hecatomb','pesterminator','strong_mana','ferocious_mana','mana_vampire','hardened_mana','ultimate_wisdom','ultimate_legion','ultimate_last_stand','ultimate_refrigerate','ultimate_bank'],
+ CHESTPLATE:['protection','growth','rejuvenate','thorns','true_protection','counter_strike','reflection','pesterminator','strong_mana','ferocious_mana','mana_vampire','hardened_mana','ultimate_wisdom','ultimate_legion','ultimate_last_stand','ultimate_refrigerate','ultimate_bank'],
+ LEGGINGS:['protection','growth','rejuvenate','thorns','smarty_pants','tidal','pesterminator','strong_mana','ferocious_mana','mana_vampire','hardened_mana','ultimate_wisdom','ultimate_legion','ultimate_last_stand','ultimate_refrigerate','ultimate_bank'],
+ BOOTS:['protection','growth','feather_falling','depth_strider','sugar_rush','rejuvenate','thorns','pesterminator','strong_mana','ferocious_mana','mana_vampire','hardened_mana','ultimate_wisdom','ultimate_legion','ultimate_last_stand','ultimate_refrigerate','ultimate_bank']
+};
+export function sortEnchants(enchants,item){
+ const aliases={LONGSWORD:'SWORD',FISHING_WEAPON:'SWORD',DRILL:'PICKAXE',GAUNTLET:'PICKAXE',AXE:item.category==='AXE'?'FARMING_TOOL':item.category,GLOVES:'EQUIPMENT',BELT:'EQUIPMENT',NECKLACE:'EQUIPMENT',BRACELET:'EQUIPMENT',CLOAK:'EQUIPMENT'};
+ const order=ENCHANT_PRIORITY[aliases[item.category]||item.category]||[],rank=new Map(order.map((id,n)=>[id,n]));
+ return [...enchants].sort((a,b)=>(rank.get(a.id)??10000)-(rank.get(b.id)??10000)||a.name.localeCompare(b.name));
+}
 export function selectEnchant(selected,id,level,catalog) {
  const next={...selected}; delete next[id]; if (!level) return next;
  const e=catalog.enchants.find(e=>e.id===id); if (!e?.levels.some(x=>x.level===level)) return next;

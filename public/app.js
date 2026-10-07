@@ -1,7 +1,7 @@
 import {dropdown,installDropdowns} from './dropdown.js';
 import {galleryItems} from './gallery.js';
 import {scanImage} from './import-image.js';
-import {roman,weapon,armor,applicable,selectEnchant,gemTypes,availableReforges,buildPlan,resolvePlan,defaultState} from './core.js';
+import {roman,weapon,armor,applicable,sortEnchants,selectEnchant,gemTypes,availableReforges,buildPlan,resolvePlan,defaultState} from './core.js';
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const coin=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(n)+' coins';
 const compact=n=>{if(!Number.isFinite(n))return '—';const a=Math.abs(n);return (a>=1e9?(n/1e9).toFixed(2)+'B':a>=1e6?(n/1e6).toFixed(2)+'M':a>=1e3?(n/1e3).toFixed(1)+'K':Math.round(n).toLocaleString('en-US'))+' coins';};
@@ -31,7 +31,7 @@ function choose(id,label,options,selected){return '<div class="choice"><span>'+e
 function wikiLink(label,url){return '<a class="wiki-link" href="'+esc(url||'https://hypixelskyblock.minecraft.wiki/w/Special:Search?search='+encodeURIComponent(label))+'" target="_blank" rel="noreferrer" aria-label="Wiki: '+esc(label)+'" title="Wiki: '+esc(label)+'">↗</a>'}
 function renderEnchants(){
  const q=$('enchant-search').value.trim().toLowerCase();
- const all=catalog.enchants.filter(e=>applicable(e,item())&&(!$('selected-only').checked||state.enchants[e.id])&&e.name.toLowerCase().includes(q));
+ const all=sortEnchants(catalog.enchants.filter(e=>applicable(e,item())&&(!$('selected-only').checked||state.enchants[e.id])&&e.name.toLowerCase().includes(q)),item());
  const rows=list=>list.map(e=>{const lv=state.enchants[e.id]||0;return '<article class="enchant-row '+(lv?'selected':'')+'">'+iconMarkup(e.ultimate?'UI_ULTIMATE':'UI_ENCHANTS')+'<span class="enchant-name" title="'+esc(e.description)+'">'+esc(e.name)+'</span>'+dropdown(e.id,e.name+' level',[{value:0,label:'None'},...e.levels.map(x=>({value:x.level,label:String(x.level)}))],lv,'enchant')+wikiLink(e.name,e.wiki)+'</article>'}).join('')||'<p class="empty-list">No matches</p>';
  $('enchants-list').innerHTML=rows(all.filter(e=>!e.ultimate));$('ultimate-list').innerHTML=rows(all.filter(e=>e.ultimate));
 }

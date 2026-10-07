@@ -70,3 +70,5 @@ Upgrade dropdowns use local styled listboxes, numeric level labels, and None for
 The Stars control uses `FIFTH_MASTER_STAR`; the second gemstone slot uses `PERFECT_JASPER_GEM`, with `PERFECT_SAPPHIRE_GEM` on the other slots. The Books menu uses `THE_ART_OF_WAR`.
 
 Enchant applicability uses the per-enchantment wiki Affects field, preserving combined categories for enchants listed in multiple sections. Armor slot limits are shared by the editor, pricing, saved builds, and screenshot import. The four mana enchant names map to verified game/Bazaar IDs and form a mutually exclusive group.
+
+Enchant menus use category-specific priority lists so common upgrades appear first: Protection and Growth lead armor, Sharpness and Critical lead swords, Power and Overload lead bows, and Efficiency and Fortune lead mining tools. Unranked and newly added enchants remain visible alphabetically.
