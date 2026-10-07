@@ -41,12 +41,19 @@ def render_head(skin, side_uv=((0,8,8,16),(32,8,40,16))):
     # visible. A few custom Hypixel skins put facial details on their side UVs;
     # those can override the cheek with a clean back UV below.
     faces = [
-        ((8,0,16,8), (40,0,48,8), [(32,7),(56,19),(32,31),(8,19)], 1.0),
-        ((8,8,16,16), (40,8,48,16), [(8,19),(32,31),(32,57),(8,45)], .88),
-        (side_uv[0], side_uv[1], [(32,31),(56,19),(56,45),(32,57)], .7),
+        ((8,0,16,8), (40,0,48,8), [(32,7),(56,19),(32,31),(8,19)], 1.0, None),
+        ((8,8,16,16), (40,8,48,16), [(8,19),(32,31),(32,57),(8,45)], .88, None),
+        (side_uv[0], side_uv[1], [(32,31),(56,19),(56,45),(32,57)], .7, Image.Transpose.ROTATE_270),
     ]
-    for base,hat,points,shade in faces:
-        face=ImageEnhance.Brightness(Image.alpha_composite(skin.crop(base),skin.crop(hat))).enhance(shade)
+    for base,hat,points,shade,rotation in faces:
+        base_face=skin.crop(base)
+        hat_face=skin.crop(hat)
+        if rotation:
+            # Minecraft's side UVs are laid out sideways relative to the front.
+            # Rotate both layers 90° clockwise before placing them on the cheek.
+            base_face=base_face.transpose(rotation)
+            hat_face=hat_face.transpose(rotation)
+        face=ImageEnhance.Brightness(Image.alpha_composite(base_face,hat_face)).enhance(shade)
         draw=ImageDraw.Draw(out);p,q,_,s=points
         for y in range(8):
             for x in range(8):
@@ -97,7 +104,7 @@ def main():
     positions = {}
     # Bump this query whenever regenerated atlas pixels change so browsers
     # don't keep showing a previous texture at the same static asset URL.
-    css = [f'.texture-icon.head-icon{{background-image:url(/head-atlas.png?v=3);background-size:{cols*36}px {rows*36}px}}']
+    css = [f'.texture-icon.head-icon{{background-image:url(/head-atlas.png?v=4);background-size:{cols*36}px {rows*36}px}}']
     for n, digest in enumerate(digests):
         x, y = n%cols, n//cols
         atlas.alpha_composite(rendered[digest], (x*cell,y*cell))
@@ -107,7 +114,7 @@ def main():
     records = {tag:{'source':'hypixel-head','textureHash':digest,'sprite':True,'className':'head-icon '+positions[digest]} for tag,digest in sorted(heads.items())}
     atlas.save(ROOT/'public/head-atlas.png', optimize=True)
     (ROOT/'public/heads.css').write_text('\n'.join(css)+'\n')
-    (ROOT/'public/head-atlas.json').write_text(json.dumps({'source':{'endpoint':ENDPOINT,'lastUpdated':resource.get('lastUpdated'),'resourceSha256':hashlib.sha256(raw).hexdigest(),'rendering':'Front-facing angled skull GUI view using top, front, and side UVs with outer skin layer; the Superior Dragon head uses its clean back UV for the visible cheek; resource packs take precedence'},'items':records},separators=(',',':'))+'\n')
+    (ROOT/'public/head-atlas.json').write_text(json.dumps({'source':{'endpoint':ENDPOINT,'lastUpdated':resource.get('lastUpdated'),'resourceSha256':hashlib.sha256(raw).hexdigest(),'rendering':'Front-facing angled skull GUI view using top, front, and clockwise-rotated side UVs with outer skin layer; the Superior Dragon head uses its clean back UV for the visible cheek; resource packs take precedence'},'items':records},separators=(',',':'))+'\n')
     print(json.dumps({'headItems':len(heads),'uniqueTextures':len(digests),'selectableHeads':sum(i['id'] in heads for i in catalog['items'])}), flush=True)
 
 if __name__ == '__main__':
