@@ -45,10 +45,10 @@ class HeadRendererTests(unittest.TestCase):
         self.assertIn((0,0,178,255),[out.getpixel((x,y)) for y in range(64) for x in range(33,64)])
         self.assertNotIn((224,0,0,255),[out.getpixel((x,y)) for y in range(64) for x in range(33,64)])
 
-    def test_side_uv_is_flipped_vertically_for_all_custom_heads(self):
+    def test_side_uv_is_flipped_horizontally_for_all_custom_heads(self):
         skin=Image.new('RGBA',(64,64))
-        skin.paste((255,0,0,255),(0,8,8,9))
-        skin.paste((0,0,255,255),(0,15,8,16))
+        skin.paste((255,0,0,255),(0,8,1,16))
+        skin.paste((0,0,255,255),(7,8,8,16))
         out=heads.render_head(skin)
-        self.assertEqual(out.getpixel((55,43)),(178,0,0,255))
-        self.assertEqual(out.getpixel((55,21)),(0,0,178,255))
+        self.assertEqual(out.getpixel((55,36)),(0,0,178,255))
+        self.assertEqual(out.getpixel((33,36)),(178,0,0,255))
