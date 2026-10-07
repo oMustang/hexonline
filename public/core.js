@@ -37,8 +37,8 @@ export function buildPlan(catalog,item,state) {
  for(const [id,level] of Object.entries(state.enchants)) {const e=catalog.enchants.find(e=>e.id===id);if(!e||!applicable(e,item))continue;groups.push({name:`${e.name} ${roman(level)}`,fee:0,...enchantPlan(e,level)});}
  const u=state.upgrades;
  if(u.recomb)add('Recombobulator',[{tag:'RECOMBOBULATOR_3000',quantity:1}]);
- if(u.hpb)add('Hot Potato Books',[{tag:'HOT_POTATO_BOOK',quantity:10}]);
- if(u.fuming)add('Fuming Potato Books',[{tag:'FUMING_POTATO_BOOK',quantity:5}]);
+ if(u.hpb)add('Hot Potato Books',[{tag:'HOT_POTATO_BOOK',quantity:typeof u.hpb==='number'?u.hpb:10}]);
+ if(u.fuming)add('Fuming Potato Books',[{tag:'FUMING_POTATO_BOOK',quantity:typeof u.fuming==='number'?u.fuming:5}]);
  if(u.war)add('The Art of War',[{tag:'THE_ART_OF_WAR',quantity:1}]);
  const costs=cost=>{const lines=[];let fee=0;for(const c of cost||[])if(c.type==='ESSENCE')lines.push({tag:'ESSENCE_'+c.essence_type,quantity:c.amount});else if(c.type==='ITEM')lines.push({tag:c.item_id,quantity:c.amount});else if(c.type==='COINS')fee+=c.coins;return {lines,fee};};
  const starCosts=item.upgrade_costs||[];

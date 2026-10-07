@@ -51,3 +51,11 @@ Atlas generation requires Pillow. The interface uses the system sans-serif font,
 Book-order estimates require both weekly moving volumes to be at least `max(20, quantity × 7)`, a fresh snapshot, and a best bid within 20% of the best available ask. Missing volume, a wide spread, crossed quotes, and stale snapshots exclude orders for enchantment books in both smart and order modes. The calculator then uses available sell depth and compares lower-level combinations. These are conservative heuristics, not measured fill probabilities. Manual prices remain explicit user overrides.
 
 Vanilla fallback is pinned to the `23w46a` revision of InventivetalentDev/minecraft-assets. `scripts/vanilla-materials.json` records actual Hypixel resource materials with valid flat vanilla textures; unmatched and 3D-only models keep placeholders. Texture priority is SkyblockPack → FurfSky → vanilla.
+
+## Screenshot import and moving galleries
+
+Category galleries shuffle the full compatible pool, favor items outside the last 20, loop continuously, pause on hover/focus or the pause button, and reshuffle on BFCache return. Reduced motion disables the animation and provides horizontal scrolling.
+
+Screenshot import runs locally. A default Minecraft glyph matcher preserves roman numerals in clean screenshots; general English Tesseract OCR handles other fonts/photos. Low-confidence or structurally invalid tooltips are rejected. Detected item, supported enchant levels, reforge, rarity upgrade, visible stars, explicit book counts, and written gemstone slots are shown for review. Hidden upgrades and color-only gemstone slots cannot be reconstructed; the price is an estimated replacement/material cost, not a resale appraisal. Import does not apply until the user chooses Use build.
+
+`prebuild` and `predeploy` vendor pinned OCR dependencies from npm into `public/ocr`. Images do not leave the browser. No image API key is required. OCR runtime is Apache-2.0; license files are bundled. Pixel templates derive from the previously supplied Minecraft 23w46a asset source.

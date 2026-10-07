@@ -61,7 +61,7 @@ export default {
   if(url.pathname.startsWith('/api/'))return json({error:'Not found'},404);
   const response=await env.ASSETS.fetch(request);const out=new Response(response.body,response);
   out.headers.set('X-Content-Type-Options','nosniff');out.headers.set('Referrer-Policy','strict-origin-when-cross-origin');
-  out.headers.set('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: https://raw.githubusercontent.com; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'");
+  out.headers.set('Content-Security-Policy',"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: blob: https://raw.githubusercontent.com; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'");
   return out;
  }
 };
