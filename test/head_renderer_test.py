@@ -32,3 +32,15 @@ class HeadRendererTests(unittest.TestCase):
         self.assertIn((0,0,178,255),pixels)
         self.assertNotIn((255,255,0,255),pixels)
         self.assertRaises(ValueError,heads.render_head,Image.new('RGBA',(32,32)))
+
+    def test_custom_side_uv_prevents_duplicated_dragon_eyes(self):
+        skin=Image.new('RGBA',(64,64))
+        skin.paste((255,0,0,255),(8,8,16,16))
+        skin.paste((255,0,0,255),(0,8,8,16))
+        skin.paste((0,0,255,255),(24,8,32,16))
+        digest='1e0329f42192ee7c1a0c704f82dbbbe7c00fbfa3f020c1067a208630b991b988'
+        side_uv=heads.SIDE_UV_OVERRIDES[digest]
+        self.assertEqual(side_uv,((24,8,32,16),(56,8,64,16)))
+        out=heads.render_head(skin,side_uv)
+        self.assertIn((0,0,178,255),[out.getpixel((x,y)) for y in range(64) for x in range(33,64)])
+        self.assertNotIn((224,0,0,255),[out.getpixel((x,y)) for y in range(64) for x in range(33,64)])
