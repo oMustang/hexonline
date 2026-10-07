@@ -88,7 +88,7 @@ function searchHome(){
  box.innerHTML=hits.length?hits.map(i=>'<button type="button" role="option" aria-selected="false" data-item="'+esc(i.id)+'">'+iconMarkup(i.id,'result-icon')+'<span class="result-name"><strong>'+esc(i.name)+'</strong></span><span class="result-arrow" aria-hidden="true">↗</span></button>').join(''):'<p class="empty-list">No items found. Try a different name.</p>';box.hidden=false;input.setAttribute('aria-expanded','true');
 
 }
-function setTab(tab){currentTab=tab;const labels={enchants:'Enchants',ultimate:'Ultimate enchants',books:'Books',modifiers:'Modifiers',reforges:'Reforges'};
+function setTab(tab){if(tab!==currentTab&&['enchants','ultimate'].includes(tab)){$('enchant-search').value='';renderEnchants()}currentTab=tab;const labels={enchants:'Enchants',ultimate:'Ultimate enchants',books:'Books',modifiers:'Modifiers',reforges:'Reforges'};
  $('menu-view').hidden=!tab;$('menu-title').textContent=labels[tab]||'';
  $('enchant-toolbar').hidden=!['enchants','ultimate'].includes(tab);
  for(const b of document.querySelectorAll('[data-tab]')){const on=b.dataset.tab===tab;b.classList.toggle('active',on);b.setAttribute('aria-expanded',String(on));$('panel-'+b.dataset.tab).hidden=!on}
