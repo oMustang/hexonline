@@ -25,6 +25,8 @@ npm run build
 
 `npm run dev` starts Wrangler at http://localhost:4173. `npm run build` validates a Cloudflare Worker bundle without publishing it. `npm run deploy` publishes to the Cloudflare account configured with Wrangler.
 
+Pushes to `main` run the tests and deploy through `.github/workflows/deploy.yml`. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub Actions repository secrets to enable production deployment. The token should be scoped to edit Workers for this account.
+
 ## Pricing
 
 Prices are fetched at runtime from https://sky.coflnet.com/ through the same-origin Cloudflare Worker. The worker serializes upstream requests, caches quotes briefly, and never treats missing prices as zero. The buy-order threshold defaults to 5% and can be changed in Settings.

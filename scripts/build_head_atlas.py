@@ -89,7 +89,9 @@ def main():
     rows = max(1, math.ceil(len(digests)/cols))
     atlas = Image.new('RGBA', (cols*cell, rows*cell))
     positions = {}
-    css = [f'.texture-icon.head-icon{{background-image:url(/head-atlas.png);background-size:{cols*36}px {rows*36}px}}']
+    # Bump this query whenever regenerated atlas pixels change so browsers
+    # don't keep showing a previous texture at the same static asset URL.
+    css = [f'.texture-icon.head-icon{{background-image:url(/head-atlas.png?v=2);background-size:{cols*36}px {rows*36}px}}']
     for n, digest in enumerate(digests):
         x, y = n%cols, n//cols
         atlas.alpha_composite(rendered[digest], (x*cell,y*cell))

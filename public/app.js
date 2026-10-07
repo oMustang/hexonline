@@ -163,7 +163,7 @@ function applyChoice(id,value){
 }
 async function boot(){
  theme();try{
- const responses=await Promise.all([fetch('/catalog.json'),fetch('/texture-atlas.json'),fetch('/head-atlas.json')]);if(!responses[0].ok)throw Error('Catalog unavailable');catalog=await responses[0].json();if(responses[2].ok)icons=(await responses[2].json()).items||{};if(responses[1].ok)icons={...icons,...(await responses[1].json()).items};
+ const responses=await Promise.all([fetch('/catalog.json'),fetch('/texture-atlas.json'),fetch('/head-atlas.json?v=2')]);if(!responses[0].ok)throw Error('Catalog unavailable');catalog=await responses[0].json();if(responses[2].ok)icons=(await responses[2].json()).items||{};if(responses[1].ok)icons={...icons,...(await responses[1].json()).items};
  init();if(document.body.classList.contains('home-page'))return;
  const requestedItem=new URLSearchParams(location.search).get('item');let saved=loadBuild(requestedItem);let shared=null;try{if(location.hash.startsWith('#b=')&&location.hash.length<20000)shared=JSON.parse(atob(location.hash.slice(3)))}catch{toast('This shared build could not be opened')}
  const itemId=new URLSearchParams(location.search).get('item');if(itemId&&!catalog.items.some(i=>i.id===itemId)){location.replace('/');return}
