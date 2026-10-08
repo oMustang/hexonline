@@ -22,6 +22,6 @@ test('all four mana enchants use tracked books and replace conflicting mana ench
  }
  assert.deepEqual(selectEnchant({strong_mana:10},'ferocious_mana',10,catalog),{ferocious_mana:10});
  const plan=buildPlan(catalog,item('HELMET'),{...defaultState(),buyBase:false,enchants:{strong_mana:10,depth_strider:3,sugar_rush:3}});
- assert.equal(plan.length,1);assert.deepEqual(plan[0].options,[[{tag:'ENCHANTMENT_STRONG_MANA_10',quantity:1}]]);
+ assert.equal(plan.length,1);assert.deepEqual(plan[0].options,[[{tag:'ENCHANTMENT_STRONG_MANA_1',quantity:512}]]);
  assert.ok(!enchant('strong_vitality'));
 });

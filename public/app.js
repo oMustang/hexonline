@@ -1,13 +1,12 @@
 import {dropdown,installDropdowns} from './dropdown.js';
 import {galleryItems} from './gallery.js';
 import {scanImage} from './import-image.js';
-import {roman,weapon,armor,applicable,sortEnchants,selectEnchant,gemTypes,availableReforges,availableUniqueUpgrades,buildPlan,resolvePlan,defaultState} from './core.js';
+import {roman,weapon,armor,applicable,sortEnchants,selectEnchant,gemTypes,availableReforges,availableUniqueUpgrades,buildPlan,resolvePlan,defaultState} from './core.js?v=lowest-books-1';
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const coin=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(n)+' coins';
 const compact=n=>{if(!Number.isFinite(n))return '—';const a=Math.abs(n);return (a>=1e9?(n/1e9).toFixed(2)+'B':a>=1e6?(n/1e6).toFixed(2)+'M':a>=1e3?(n/1e3).toFixed(1)+'K':Math.round(n).toLocaleString('en-US'))+' coins';};
 let catalog,icons={},state=defaultState(),snapshots={},currentTab=null,fetching=false,quoteTimer,toastTimer,undoState=null,importCandidate=null,previewURL=null,importBusy=false,galleryCategory='popular',galleryPrevious=[];
 const storage={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
-function theme(){document.documentElement.dataset.theme=storage.get('hex-theme')||'light'}
 function item(){return catalog.items.find(i=>i.id===state.item)}
 function itemURL(id){return '/hex/?item='+encodeURIComponent(id)}
 function iconMarkup(id,cls){const entry=icons[id];return '<span class="'+esc(cls||'item-icon')+' '+(entry?.sprite?'texture-icon '+esc(entry.className):'missing-icon')+'" aria-hidden="true"></span>'}
@@ -128,7 +127,6 @@ async function importPhoto(file){
 function applyEnchant(id,value){const old={...state.enchants};state.enchants=selectEnchant(state.enchants,id,Number(value),catalog);const removed=Object.keys(old).filter(k=>k!==id&&!state.enchants[k]);undoState=removed.length?old:null;renderEnchants();update();if(removed.length)toast(catalog.enchants.find(x=>x.id===removed[0])?.name+' replaced',true)}
 function init(){
  installDropdowns((kind,id,value)=>kind==='enchant'?applyEnchant(id,value):applyChoice(id,value));
- $('theme')?.addEventListener('click',()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;storage.set('hex-theme',t)});
  document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();($('home-search')||$('enchant-search'))?.focus()}});
  document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}));
 
@@ -162,7 +160,7 @@ function applyChoice(id,value){
  renderUpgrades();update();
 }
 async function boot(){
- theme();try{
+ document.documentElement.dataset.theme='dark';try{
  const responses=await Promise.all([fetch('/catalog.json'),fetch('/texture-atlas.json'),fetch('/head-atlas.json?v=6')]);if(!responses[0].ok)throw Error('Catalog unavailable');catalog=await responses[0].json();if(responses[2].ok)icons=(await responses[2].json()).items||{};if(responses[1].ok)icons={...icons,...(await responses[1].json()).items};
  init();if(document.body.classList.contains('home-page')){searchHome();return;}
  const requestedItem=new URLSearchParams(location.search).get('item');let saved=loadBuild(requestedItem);let shared=null;try{if(location.hash.startsWith('#b=')&&location.hash.length<20000)shared=JSON.parse(atob(location.hash.slice(3)))}catch{toast('This shared build could not be opened')}

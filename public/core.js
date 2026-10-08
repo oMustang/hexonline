@@ -45,11 +45,11 @@ export function enchantPlan(e,level) {
  if(e.gameplay) {
   const first=e.levels[0];return {options:first.tag?[[{tag:first.tag,quantity:1}]]:[],note:level>1?'Buy level I, then level through gameplay.':'Buy the starter book.'};
  }
- const options=[];
- if(l.tag)options.push([{tag:l.tag,quantity:1}]);
- if(l.recipe)options.push(l.recipe);
- if(e.ultimate || e.id.startsWith('turbo_')) for(const lower of e.levels) if(lower.level<level && lower.tag)options.push([{tag:lower.tag,quantity:2**(level-lower.level)}]);
- return {options,note:options.length?'Apply a book'+(l.xp?` (${l.xp} XP levels)`:'')+'.':'No tracked book or verified recipe for this level.',xp:l.xp};
+ // Price book enchantments from the lowest tracked level available. Each
+ // anvil combination consumes two equal books, so every level doubles count.
+ const first=e.levels.find(x=>x.level<=level&&x.tag);
+ const options=l.recipe?[l.recipe]:first?[[{tag:first.tag,quantity:2**(level-first.level)}]]:[];
+ return {options,note:l.recipe?'Use the verified recipe.':first?`Combine ${2**(level-first.level)} level ${first.level} book${level===first.level?'':'s'}`+(l.xp?` (${l.xp} XP levels)`:'')+'.':'No tracked book or verified recipe for this level.',xp:l.xp};
 }
 export function buildPlan(catalog,item,state) {
  const groups=[];const add=(name,lines,fee=0,note='')=>groups.push({name,options:[lines],fee,note});
