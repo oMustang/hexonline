@@ -49,7 +49,14 @@ class HeadRendererTests(unittest.TestCase):
         skin=Image.new('RGBA',(64,64))
         skin.paste((255,0,0,255),(0,8,1,16))
         skin.paste((0,0,255,255),(7,8,8,16))
-        out=heads.render_head(skin)
-        self.assertEqual(out.getpixel((55,36)),(178,0,0,255))
-        self.assertEqual(out.getpixel((33,36)),(0,0,178,255))
+        out=heads.render_head(skin,output_size=256)
+        self.assertEqual(out.getpixel((218,144)),(178,0,0,255))
+        self.assertEqual(out.getpixel((134,144)),(0,0,178,255))
+
+    def test_high_resolution_edges_are_antialiased(self):
+        skin=Image.new('RGBA',(64,64),(255,255,255,255))
+        out=heads.render_head(skin,output_size=256)
+        self.assertEqual(out.size,(256,256))
+        self.assertTrue(any(0<a<255 for a in out.getchannel('A').getdata()))
+        self.assertEqual(out.getpixel((0,0)),(0,0,0,0))
 

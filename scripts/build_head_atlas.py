@@ -31,12 +31,15 @@ def texture_hash(skin):
     except (ValueError, KeyError, TypeError):
         return None
 
-def render_head(skin, side_uv=((0,8,8,16),(32,8,40,16))):
+def render_head(skin, side_uv=((0,8,8,16),(32,8,40,16)), output_size=64):
     """Render the front-facing angled head shown by Minecraft's skull GUI model."""
     if skin.size not in [(64, 64), (64, 32)]:
         raise ValueError(f'Unsupported skin size: {skin.size}')
     skin = skin.convert('RGBA')
-    out = Image.new('RGBA', (64, 64))
+    # Supersample the projected geometry, keeping the source texels flat.
+    # This smooths diagonal edges without blurring the Minecraft artwork.
+    scale = output_size / 64 * 2
+    out = Image.new('RGBA', (output_size * 2, output_size * 2))
     # Match the vanilla skull GUI orientation: top, front, and one cheek are
     # visible. A few custom Hypixel skins put facial details on their side UVs;
     # those can override the cheek with a clean back UV below.
@@ -56,10 +59,10 @@ def render_head(skin, side_uv=((0,8,8,16),(32,8,40,16))):
         draw=ImageDraw.Draw(out);p,q,_,s=points
         for y in range(8):
             for x in range(8):
-                def vertex(u,v):return (p[0]+(q[0]-p[0])*u/8+(s[0]-p[0])*v/8,p[1]+(q[1]-p[1])*u/8+(s[1]-p[1])*v/8)
+                def vertex(u,v):return ((p[0]+(q[0]-p[0])*u/8+(s[0]-p[0])*v/8)*scale,(p[1]+(q[1]-p[1])*u/8+(s[1]-p[1])*v/8)*scale)
                 color=face.getpixel((x,y))
                 if color[3]:draw.polygon([vertex(x,y),vertex(x+1,y),vertex(x+1,y+1),vertex(x,y+1)],fill=color)
-    return out
+    return out.resize((output_size, output_size), Image.Resampling.LANCZOS)
 
 def main():
     raw = Path(sys.argv[1]).read_bytes() if len(sys.argv)>1 else urllib.request.urlopen(ENDPOINT, timeout=30).read()
@@ -89,7 +92,7 @@ def main():
             image = Image.open(io.BytesIO(data))
             render_head(image)
             path.write_bytes(data)
-        return digest, render_head(Image.open(path), SIDE_UV_OVERRIDES.get(digest, ((0,8,8,16),(32,8,40,16))))
+        return digest, render_head(Image.open(path), SIDE_UV_OVERRIDES.get(digest, ((0,8,8,16),(32,8,40,16))), output_size=128)
     digests = sorted(set(heads.values()))
     rendered = {}
     with ThreadPoolExecutor(max_workers=8) as pool:
@@ -97,13 +100,13 @@ def main():
             rendered[digest] = image
             if n%100 == 0:
                 print(f'Rendered {n}/{len(digests)} unique heads', flush=True)
-    cols, cell = 32, 64
+    cols, cell = 32, 128
     rows = max(1, math.ceil(len(digests)/cols))
     atlas = Image.new('RGBA', (cols*cell, rows*cell))
     positions = {}
     # Bump this query whenever regenerated atlas pixels change so browsers
     # don't keep showing a previous texture at the same static asset URL.
-    css = [f'.texture-icon.head-icon{{background-image:url(/head-atlas.png?v=7);background-size:{cols*36}px {rows*36}px}}']
+    css = [f'.texture-icon.head-icon{{background-image:url(/head-atlas.png?v=8);background-size:{cols*36}px {rows*36}px;image-rendering:auto}}']
     for n, digest in enumerate(digests):
         x, y = n%cols, n//cols
         atlas.alpha_composite(rendered[digest], (x*cell,y*cell))
