@@ -1,0 +1,5 @@
+The Hex in-game render supplied by the site owner as image.png.
+Used unchanged as the entrance scene, with CSS camera movement and lighting.
+Reference: https://hypixelskyblock.minecraft.wiki/w/Changelog/2022/August_18
+The Handler quote: https://hypixel-skyblock.fandom.com/wiki/The_Handler
+Minecraft / Hypixel artwork belongs to its respective owners.

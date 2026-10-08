@@ -53,7 +53,7 @@ function renderUpgrades(){
  $('panel-reforges').innerHTML=rs.length?'<div class="reforge-row"><label for="reforge-none">None</label><input id="reforge-none" type="checkbox" name="reforge" value="" '+(!u.reforge?'checked':'')+'><span class="wiki-spacer" aria-hidden="true"></span></div>'+rs.map(r=>'<div class="reforge-row '+(u.reforge===r.tag?'selected':'')+'">'+iconMarkup(r.tag)+'<label for="reforge-'+esc(r.tag)+'" title="'+esc(r.stone)+'">'+esc(r.name)+'</label><input id="reforge-'+esc(r.tag)+'" type="checkbox" name="reforge" value="'+esc(r.tag)+'" '+(u.reforge===r.tag?'checked':'')+'>'+wikiLink(r.stone)+'</div>').join(''):'<p class="empty-list">No compatible reforges</p>';
  for(const b of document.querySelectorAll('[data-menu-icon]'))b.querySelector('.menu-art').innerHTML=iconMarkup(b.dataset.menuIcon);
 }
-function renderHeader(){const i=item();$('header-name').textContent=i.name;$('header-icon').className=(icons[i.id]?.sprite?'texture-icon '+icons[i.id].className+' header-texture':'missing-icon');$('header-rarity').textContent=i.tier+' · '+i.category.replaceAll('_',' ').toLowerCase();$('item-wiki').href='https://hypixelskyblock.minecraft.wiki/w/Special:Search?search='+encodeURIComponent(i.name);document.title=i.name+' · Hex Online';}
+function renderHeader(){const i=item();$('header-name').textContent=i.name;$('header-icon').className=(icons[i.id]?.sprite?'texture-icon '+icons[i.id].className+' header-texture':'missing-icon');$('header-rarity').textContent=i.tier+' · '+i.category.replaceAll('_',' ').toLowerCase();$('item-wiki').href='https://hypixelskyblock.minecraft.wiki/w/Special:Search?search='+encodeURIComponent(i.name);document.title=i.name+' · The Hex';}
 function renderPreview(){
  const i=item();
  const ench=Object.entries(state.enchants).map(([id,lv])=>({e:catalog.enchants.find(x=>x.id===id),lv})).filter(x=>x.e);
@@ -164,7 +164,7 @@ function applyChoice(id,value){
 async function boot(){
  theme();try{
  const responses=await Promise.all([fetch('/catalog.json'),fetch('/texture-atlas.json'),fetch('/head-atlas.json?v=6')]);if(!responses[0].ok)throw Error('Catalog unavailable');catalog=await responses[0].json();if(responses[2].ok)icons=(await responses[2].json()).items||{};if(responses[1].ok)icons={...icons,...(await responses[1].json()).items};
- init();if(document.body.classList.contains('home-page'))return;
+ init();if(document.body.classList.contains('home-page')){searchHome();return;}
  const requestedItem=new URLSearchParams(location.search).get('item');let saved=loadBuild(requestedItem);let shared=null;try{if(location.hash.startsWith('#b=')&&location.hash.length<20000)shared=JSON.parse(atob(location.hash.slice(3)))}catch{toast('This shared build could not be opened')}
  const itemId=new URLSearchParams(location.search).get('item');if(itemId&&!catalog.items.some(i=>i.id===itemId)){location.replace('/');return}
  state=normalize(shared||saved,itemId);updateURL();renderEnchants();renderUpgrades();setTab(null);update();

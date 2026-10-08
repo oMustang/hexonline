@@ -1,9 +1,35 @@
 <!doctype html>
-<html lang="en" data-theme="light">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Plan your next Hypixel SkyBlock upgrade. Choose enchants, compare material costs, and build with confidence."><meta name="theme-color" content="#f8f7f4"><title>Hex Online · SkyBlock upgrade planner</title><link rel="icon" href="/hex.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/textures.css"><link rel="stylesheet" href="/heads.css?v=6"><script type="module" src="/app.js?v=6"></script></head>
-<body class="home-page"><a class="skip-link" href="#home-search">Skip to search</a><header class="site-header"><a class="brand" href="/" aria-label="Hex Online home"><img src="/hex.svg" width="28" height="28" alt=""><span>Hex<span class="brand-light">Online</span></span></a><button id="theme" class="icon-button" aria-label="Switch light and dark theme">◐</button></header><main class="home-shell"><img class="home-mark" src="/hex.svg" width="64" height="64" alt=""><h1>Choose your item</h1><form id="home-search-form" class="home-search-wrap" role="search" autocomplete="off">
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Enter The Hex. Plan your SkyBlock enchants, reforges, and upgrades.">
+<meta name="theme-color" content="#0c0912"><title>The Hex · SkyBlock Upgrade Planner</title>
+<link rel="icon" href="/hex.svg?v=2" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/textures.css"><link rel="stylesheet" href="/heads.css?v=6"><link rel="stylesheet" href="/home.css?v=1">
+<script type="module" src="/app.js?v=hex-home-1"></script><script type="module" src="/home.js?v=1"></script>
+</head>
+<body class="home-page">
+<a class="skip-link" href="#home-search">Skip to search</a>
+<header class="site-header"><a class="brand" href="/" aria-label="The Hex home"><img src="/hex.svg?v=2" width="32" height="32" alt=""><span>The Hex</span></a><nav aria-label="Homepage"><button id="replay-entry" class="text-button" type="button">Enter again <span aria-hidden="true">↗</span></button><button id="theme" class="icon-button" aria-label="Switch light and dark theme">◐</button></nav></header>
+<main class="home-shell" id="search-home">
+<div class="home-emblem" aria-hidden="true"><img src="/hex.svg?v=2" width="88" height="88" alt=""></div>
+<p class="home-eyebrow">Enchant. Reforge. Refine.</p><h1>The Hex</h1>
+<form id="home-search-form" class="home-search-wrap" role="search" autocomplete="off">
 <label class="sr-only" for="home-search">Search SkyBlock items</label>
 <div class="home-search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="1.6"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="1.6"/></svg><input id="home-search" type="search" placeholder="Search items" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="home-results" aria-expanded="false"><kbd aria-hidden="true">/</kbd></div>
 <div id="home-results" class="item-results home-results" role="listbox" aria-label="Matching SkyBlock items" hidden></div>
 <p id="search-status" class="search-hint" role="status"></p>
-</form><div class="category-chips" role="group" aria-label="Item category"><button data-category="popular" aria-pressed="true">Popular</button><button data-category="SWORD" aria-pressed="false">Swords</button><button data-category="BOW" aria-pressed="false">Bows</button><button data-category="armor" aria-pressed="false">Armor</button><button data-category="tools" aria-pressed="false">Tools</button></div><div class="gallery-viewport" aria-label="Randomized item gallery"><div id="featured-items" class="gallery-track"></div></div><button id="gallery-toggle" class="text-button" aria-label="Pause item gallery" aria-pressed="false">Ⅱ</button></main><footer class="site-footer"><a href="https://sky.coflnet.com/" target="_blank" rel="noreferrer">SkyCofl ↗</a></footer><div id="toast" class="toast" role="status" hidden></div><noscript>Enable JavaScript to use the planner.</noscript></body></html>
+</form>
+<div class="category-chips" role="group" aria-label="Item category"><button data-category="popular" aria-pressed="true">Popular</button><button data-category="SWORD" aria-pressed="false">Swords</button><button data-category="BOW" aria-pressed="false">Bows</button><button data-category="armor" aria-pressed="false">Armor</button><button data-category="tools" aria-pressed="false">Tools</button></div><div class="gallery-viewport" aria-label="Randomized item gallery"><div id="featured-items" class="gallery-track"></div></div><button id="gallery-toggle" class="text-button" aria-label="Pause item gallery" aria-pressed="false">Ⅱ</button>
+</main>
+<footer class="site-footer"><span>Made for SkyBlock</span><a href="https://sky.coflnet.com/" target="_blank" rel="noreferrer">Prices by SkyCofl ↗</a></footer>
+<dialog id="hex-entry" aria-labelledby="entry-title" aria-describedby="entry-quote">
+<div class="entry-space" aria-hidden="true"><div class="entry-orbit orbit-one"></div><div class="entry-orbit orbit-two"></div></div>
+<div class="entry-topline"><span>THE HEX</span><button type="button" id="skip-entry">Skip intro ↗</button></div>
+<div class="entry-copy"><p class="home-eyebrow">The Hexatorum</p><h2 id="entry-title">Beyond possibility.</h2><blockquote id="entry-quote">“The Hex is only bound by what the human can understand.”<cite>— The Handler</cite></blockquote></div>
+<div class="entry-camera" aria-hidden="true"><div class="entry-altar"><img id="entry-altar-image" width="1020" height="581" alt=""><span class="altar-light"></span><i class="mote m1"></i><i class="mote m2"></i><i class="mote m3"></i><i class="mote m4"></i><i class="mote m5"></i></div></div>
+<div class="entry-action"><button type="button" id="enter-hex">Enter the Hex <span aria-hidden="true">↗</span></button></div>
+<div class="entry-veil" aria-hidden="true"></div>
+</dialog>
+<div id="toast" class="toast" role="status" hidden></div><noscript>Enable JavaScript to search SkyBlock items.</noscript>
+</body></html>
