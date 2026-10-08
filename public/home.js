@@ -26,8 +26,6 @@ function openEntry() {
   clearTimeout(timer); entering = false;
   document.body.classList.remove('entry-revealed');
   dialog.classList.remove('entering');
-  const image = document.getElementById('entry-altar-image');
-  if (!image.getAttribute('src')) image.src = '/assets/hex-altar.png';
   dialog.showModal();
   document.getElementById('enter-hex').focus({preventScroll:true});
 }
@@ -36,7 +34,7 @@ function enter() {
   if (reduced.matches) { finish(); return; }
   entering = true; remember();
   dialog.classList.add('entering');
-  timer = setTimeout(finish, 1950);
+  timer = setTimeout(finish, 4250);
 }
 if (dialog) {
   document.getElementById('enter-hex').addEventListener('click', enter);

@@ -1,0 +1,13 @@
+Vanilla Java Edition assets from the user-supplied Minecraft asset mirror:
+https://github.com/InventivetalentDev/minecraft-assets/tree/23w46a/assets/minecraft
+
+Textures: font/ascii.png, font/ascii_sga.png, block/obsidian.png,
+block/bookshelf.png, block/stone_bricks.png, block/enchanting_table_top.png,
+block/enchanting_table_side.png. Images are stored unchanged.
+
+minecraft.ttf and enchanting.ttf package the bitmap glyph silhouettes from
+the original ASCII and Standard Galactic Alphabet atlases as vector pixel
+outlines for accessible, selectable browser text. Rebuild with
+scripts/build_web_fonts.py. These are not official Mojang font file releases.
+
+Minecraft artwork and glyph designs copyright Mojang Studios / Microsoft.
