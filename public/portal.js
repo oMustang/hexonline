@@ -40,8 +40,8 @@ function installPortal(page) {
   }
   function stamp(x, y) {
     const brush = m.createRadialGradient(x, y, 0, x, y, radius);
-    brush.addColorStop(0, 'rgba(255,255,255,.32)');
-    brush.addColorStop(.35, 'rgba(255,255,255,.18)');
+    brush.addColorStop(0, 'rgba(255,255,255,.36)');
+    brush.addColorStop(.35, 'rgba(255,255,255,.215)');
     brush.addColorStop(1, 'rgba(255,255,255,0)');
     m.fillStyle = brush;
     m.fillRect(x-radius, y-radius, radius*2, radius*2);
@@ -51,7 +51,7 @@ function installPortal(page) {
     if (!patterns.length) return;
     const pattern = patterns[frame % patterns.length];
     // Keep the unlit background still; movement appears only in the soft trail.
-    ctx.globalAlpha = .025;
+    ctx.globalAlpha = .0375;
     ctx.fillStyle = patterns[0];
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.globalAlpha = 1;
@@ -61,7 +61,7 @@ function installPortal(page) {
     g.fillRect(0, 0, glow.width, glow.height);
     g.globalCompositeOperation = 'destination-in';
     g.drawImage(mask, 0, 0);
-    ctx.globalAlpha = .18;
+    ctx.globalAlpha = .24;
     ctx.drawImage(glow, 0, 0);
     ctx.globalAlpha = 1;
   }
