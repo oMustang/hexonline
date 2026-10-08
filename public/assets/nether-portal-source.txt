@@ -1,0 +1,6 @@
+Vanilla Minecraft Java Edition Nether portal animation texture.
+Minecraft artwork copyright Mojang Studios / Microsoft.
+Retrieved unchanged from the Minecraft asset mirror supplied for this project:
+https://github.com/InventivetalentDev/minecraft-assets/blob/23w46a/assets/minecraft/textures/block/nether_portal.png
+Animation metadata: nether_portal.png.mcmeta {"animation":{}}
+32 sequential 16x16 frames, default one tick (50 ms) per frame.
