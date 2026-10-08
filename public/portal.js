@@ -17,7 +17,7 @@ function installPortal(page) {
   try { paused = localStorage.getItem('hex-portal-paused') === 'true'; } catch {}
   let patterns = [], request = 0, last = 0, previous = null, points = [];
   // Half-size buffers keep full-screen compositing inexpensive.
-  const scale = .5, tileSize = 128, radius = 150;
+  const scale = .5, tileSize = 128, radius = 190;
   const button = document.createElement('button');
   button.className = 'icon-button portal-toggle';
   button.type = 'button';
@@ -40,8 +40,8 @@ function installPortal(page) {
   }
   function stamp(x, y) {
     const brush = m.createRadialGradient(x, y, 0, x, y, radius);
-    brush.addColorStop(0, 'rgba(255,255,255,.48)');
-    brush.addColorStop(.35, 'rgba(255,255,255,.32)');
+    brush.addColorStop(0, 'rgba(255,255,255,.32)');
+    brush.addColorStop(.35, 'rgba(255,255,255,.18)');
     brush.addColorStop(1, 'rgba(255,255,255,0)');
     m.fillStyle = brush;
     m.fillRect(x-radius, y-radius, radius*2, radius*2);
@@ -50,8 +50,9 @@ function installPortal(page) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (!patterns.length) return;
     const pattern = patterns[frame % patterns.length];
-    ctx.globalAlpha = .075;
-    ctx.fillStyle = pattern;
+    // Keep the unlit background still; movement appears only in the soft trail.
+    ctx.globalAlpha = .025;
+    ctx.fillStyle = patterns[0];
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.globalAlpha = 1;
     g.clearRect(0, 0, glow.width, glow.height);
@@ -60,7 +61,7 @@ function installPortal(page) {
     g.fillRect(0, 0, glow.width, glow.height);
     g.globalCompositeOperation = 'destination-in';
     g.drawImage(mask, 0, 0);
-    ctx.globalAlpha = .42;
+    ctx.globalAlpha = .18;
     ctx.drawImage(glow, 0, 0);
     ctx.globalAlpha = 1;
   }
@@ -69,9 +70,9 @@ function installPortal(page) {
     if (document.hidden || stopped()) return;
     const elapsed = now - last;
     if (elapsed >= 50) {
-      // A soft trail remains visible for ~7 seconds; no moving particles.
+      // A faint, broad trail fades slowly for ~9 seconds.
       m.globalCompositeOperation = 'destination-out';
-      m.fillStyle = `rgba(0,0,0,${1-Math.exp(-Math.min(elapsed, 250)/2200)})`;
+      m.fillStyle = `rgba(0,0,0,${1-Math.exp(-Math.min(elapsed, 250)/2800)})`;
       m.fillRect(0, 0, mask.width, mask.height);
       m.globalCompositeOperation = 'source-over';
       for (const point of points) {
@@ -82,7 +83,7 @@ function installPortal(page) {
         previous = point;
       }
       points = [];
-      draw(Math.floor(now/50));
+      draw(Math.floor(now/150));
       last = now;
     }
     request = requestAnimationFrame(tick);
